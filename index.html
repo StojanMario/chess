@@ -276,6 +276,7 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
 .obfeed .primary{margin-top:10px}
 .obscore{font-size:26px;font-weight:800;color:var(--acc);margin:6px 0;outline:none}
 @media (max-width:600px){#user-email{display:none}}
+.obvar{font-weight:700;color:#2dd4a7;margin:4px 0}
 </style>
 </head>
 <body>
@@ -3406,7 +3407,8 @@ function obIndex(){
   for(const op of OPENINGS)op.lines.forEach((l,li)=>{
     const p=obParsed(op,li),side=obSideOf(op,li);
     p.moves.forEach((m,k)=>{if(m.color!==side)return;const key=obKey(p.fens[k],m.san);
-      if(!obIdx.has(key))obIdx.set(key,{key,op,l,side,k,fen:p.fens[k],m,moves:p.moves})});
+      if(!obIdx.has(key))obIdx.set(key,{key,op,l,side,k,fen:p.fens[k],m,moves:p.moves,refs:[]});
+      obIdx.get(key).refs.push({op,li})});
   });
   return obIdx;
 }
@@ -3596,7 +3598,7 @@ function obDraw(){
     if(last&&(sq===last.from||sq===last.to))s+=`<rect x="${x}" y="${y}" width="100" height="100" fill="#ffe14d" opacity=".48"/>`;
     if(sq===OB.sel)s+=`<rect x="${x}" y="${y}" width="100" height="100" fill="#2dd4a7" opacity=".65"/>`;
     const p=board.get(sq);
-    if(p)s+=`<g transform="translate(${x+5},${y+5}) scale(2)">${PIECE_SVG[p.color+p.type]}</g>`;
+    if(p)s+=`<g data-sq="${sq}"><g transform="translate(${x+5},${y+5}) scale(2)">${PIECE_SVG[p.color+p.type]}</g></g>`;
     if(targets.includes(sq))s+=p?`<circle cx="${x+50}" cy="${y+50}" r="42" fill="none" stroke="#0a7d5c" stroke-width="8" opacity=".65"/>`:`<circle cx="${x+50}" cy="${y+50}" r="15" fill="#0a7d5c" opacity=".65"/>`;
     const cf=dark?theme.coordD:theme.coordL;
     if(x===0)s+=`<text x="5" y="${y+21}" font-size="18" font-weight="700" fill="${cf}">${r}</text>`;
@@ -3610,7 +3612,41 @@ function obDraw(){
     const [x1,y1]=obXY(next.from),[x2,y2]=obXY(next.to);
     s+=`<defs><marker id="obah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs><line x1="${x1+50}" y1="${y1+50}" x2="${x2+50}" y2="${y2+50}" stroke="${col}" stroke-width="15" opacity=".75" marker-end="url(#obah)"/>`;
   }
-  $('obBoard').innerHTML=s;
+  if(s===obSvg)return; /* redrawing the same picture would cut off a running animation */
+  obSvg=s;$('obBoard').innerHTML=s;
+  obAnimate();
+}
+let obSvg='',obShown=null;
+/* the single legal move that turns position a into position b, if there is one */
+function obMoveBetween(a,b){
+  const c=new Chess(a),want=b.split(' ')[0];
+  for(const m of c.moves({verbose:true})){
+    c.move(m);const hit=c.fen().split(' ')[0]===want;c.undo();
+    if(hit)return m;
+  }
+  return null;
+}
+function obSlide(from,to){
+  const svg=$('obBoard'),node=svg.querySelector(`[data-sq="${to}"]`);
+  if(!node?.animate)return;
+  const [x1,y1]=obXY(from),[x2,y2]=obXY(to);
+  svg.insertBefore(node,svg.querySelector('defs')); /* moving piece on top */
+  node.animate([{transform:`translate(${x1-x2}px,${y1-y2}px)`},{transform:'translate(0px,0px)'}],
+    {duration:300,easing:'cubic-bezier(.25,.8,.25,1)'});
+}
+function obAnimate(){
+  const old=obShown,now=obShown={fen:obFen(),flip:OB.flip,q:OB.mode==='quiz'?OB.quiz?.cur:null};
+  if(still.matches)return;
+  let m=null,back=false;
+  if(old&&old.fen!==now.fen&&old.flip===now.flip){
+    m=obMoveBetween(old.fen,now.fen);
+    if(!m){m=obMoveBetween(now.fen,old.fen);back=!!m}
+  }
+  /* a new question: show the opponent's last move arriving */
+  if(!m&&now.q&&now.q!==old?.q)m=obLast();
+  if(!m)return;
+  const rook=ROOK[m.from+m.to],king=new Chess(now.fen).get(back?m.from:m.to)?.type==='k';
+  for(const [a,b] of [[m.from,m.to],...(rook&&king?[rook]:[])])back?obSlide(b,a):obSlide(a,b);
 }
 function obSqAt(e){
   const r=$('obBoard').getBoundingClientRect();
@@ -3643,28 +3679,39 @@ function obPractiseClick(e){
   }
 }
 
+/* "Opening · variation" label for a question; a move shared by several lines lists them */
+function obVarLabel(opName,names){
+  names=[...new Set(names)];
+  return opName+' · '+names.slice(0,3).join(' / ')+(names.length>3?' (+'+(names.length-3)+' more)':'');
+}
+
 /* ----- quiz: you answer by playing the move on the board ----- */
 function obBuildQuiz(op,count=10){
-  const pool=[],seen=new Set();
+  const pool=[],seen=new Map();
   op.lines.forEach((l,li)=>{
     const p=obParse(l),side=obSideOf(op,li);
     p.moves.forEach((m,k)=>{
       const id=p.fens[k]+'|'+m.san;
-      if(m.color===side&&k>=2&&!seen.has(id)){seen.add(id);pool.push({k,fen:p.fens[k],m,moves:p.moves,side,line:l.name})}
+      if(m.color!==side||k<2)return;
+      if(seen.has(id)){seen.get(id).lines.push(l.name);return}
+      const item={k,fen:p.fens[k],m,moves:p.moves,side,lines:[l.name]};seen.set(id,item);pool.push(item);
     });
   });
   return obShuffle(pool).slice(0,count).map(q=>({fen:q.fen,flip:q.side==='b',last:q.moves[q.k-1],
     prompt:'You play '+obSideName(q.side)+'. Play the move this line continues with.',
-    context:q.line+': '+obMoveText(q.moves,q.k),answer:{from:q.m.from,to:q.m.to,san:q.m.san,piece:q.m.piece},why:q.m.why,
+    variation:obVarLabel(op.name,q.lines),context:obMoveText(q.moves,q.k),answer:{from:q.m.from,to:q.m.to,san:q.m.san,piece:q.m.piece},why:q.m.why,
     miss:0,shown:false,reveal:false,done:false}));
 }
 /* ----- review: the moves that are due, mixed across lines and openings ----- */
 function obBuildReview(items){
+  const learned=obStore().lines||{};
   return items.map(({it})=>{
+    const mine=it.refs.filter(r=>r.op===it.op&&learned[obLineKey(r.op,r.li)]?.learned);
+    const names=(mine.length?mine:it.refs.filter(r=>r.op===it.op)).map(r=>r.op.lines[r.li].name);
     const m=it.m,last=it.k?it.moves[it.k-1]:null;
     return {key:it.key,fen:it.fen,fen0:it.fen,flip:it.side==='b',last,last0:last,
       prompt:'You play '+obSideName(it.side)+'. What is the move?',
-      context:it.op.name+(it.k?': '+obMoveText(it.moves,it.k):' · start position'),
+      variation:obVarLabel(it.op.name,names),context:it.k?obMoveText(it.moves,it.k):'Start position',
       answer:{from:m.from,to:m.to,san:m.san,piece:m.piece},why:m.why,miss:0,shown:false,reveal:false,done:false,retry:false};
   });
 }
@@ -3736,7 +3783,7 @@ function obQuizShow(){
   $('obStudy').classList.toggle('solo',false);$('obBoardWrap').hidden=false;
   $('obTip').textContent='Tap the piece you want to move, then the square to move it to.';
   box.append(el('div','Question '+(Q.i+1)+' of '+Q.qs.length+' · Score '+Q.score,'mut'),
-    el('div',q.context,'obctx'));
+    el('div',q.variation,'obvar'),el('div',q.context,'obctx'));
   const h=el('div',q.prompt,'obq');h.tabIndex=-1;box.append(h);
   const feed=el('div',null,'obfeed');feed.setAttribute('aria-live','polite');
   const row=el('div',null,'row');row.id='obQuizTools';
