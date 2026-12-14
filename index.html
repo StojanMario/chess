@@ -275,6 +275,7 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
 .oboption.right{background:#123d22;border-color:#3fa845;opacity:1}.oboption.wrong{background:#3d1a12;border-color:#e87a12;opacity:1}
 .obfeed .primary{margin-top:10px}
 .obscore{font-size:26px;font-weight:800;color:var(--acc);margin:6px 0;outline:none}
+@media (max-width:600px){#user-email{display:none}}
 </style>
 </head>
 <body>
@@ -283,6 +284,12 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
   <div><h1>♞ Game <span>Review</span></h1><div class="mut">Personal Chess.com analysis, blunder practice &amp; study insights.</div></div>
   <div class="row">
     <button type="button" id="soundToggle" aria-label="Toggle sound">🔊 Sound: on</button>
+    <div id="auth-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+      <span id="user-email" class="mut" style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+      <button type="button" id="open-auth-btn" onclick="openAuthModal()">Sign In / Sync</button>
+      <button type="button" id="sync-now-btn" onclick="syncToCloud(true)" style="display:none;">↻ Sync</button>
+      <button type="button" id="sign-out-btn" onclick="signOutUser()" style="display:none;">Sign Out</button>
+    </div>
   </div>
 </header>
 <div class="menu-bar-wrap">
@@ -3817,14 +3824,6 @@ try{
 }catch{}
 window.addEventListener('beforeunload',()=>{stopScan();stopLineJob();stopJob();destroyLive();stopMeter();if(sfWorkerUrl)URL.revokeObjectURL(sfWorkerUrl)});
 </script>
-<!-- Account Bar -->
-<div id="auth-bar" style="position:fixed; top:12px; right:16px; z-index:999; font-family:sans-serif; font-size:14px; display:flex; align-items:center; gap:8px;">
-  <span id="user-email" style="opacity:0.85;"></span>
-  <button id="open-auth-btn" onclick="openAuthModal()" style="padding:6px 12px; cursor:pointer; border-radius:6px; border:1px solid #555; background:#222; color:#fff;">Sign In / Sync</button>
-  <button id="sync-now-btn" onclick="syncToCloud(true)" style="display:none; padding:6px 10px; cursor:pointer; border-radius:6px; border:1px solid #4caf50; background:#1b3b1e; color:#fff;">↻ Sync</button>
-  <button id="sign-out-btn" onclick="signOutUser()" style="display:none; padding:6px 10px; cursor:pointer; border-radius:6px; border:1px solid #555; background:#222; color:#fff;">Sign Out</button>
-</div>
-
 <!-- Sign In / Sign Up Modal -->
 <div id="auth-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1000; align-items:center; justify-content:center; font-family:sans-serif;">
   <div style="background:#1e1e1e; color:#fff; padding:24px; border-radius:10px; width:320px; border:1px solid #333;">
