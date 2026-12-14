@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+<script src="https://jsdelivr.net"></script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3815,5 +3816,154 @@ try{
 }catch{}
 window.addEventListener('beforeunload',()=>{stopScan();stopLineJob();stopJob();destroyLive();stopMeter();if(sfWorkerUrl)URL.revokeObjectURL(sfWorkerUrl)});
 </script>
+<!-- Account Bar -->
+<div id="auth-bar" style="position:fixed; top:12px; right:16px; z-index:999; font-family:sans-serif; font-size:14px; display:flex; align-items:center; gap:8px;">
+  <span id="user-email" style="opacity:0.85;"></span>
+  <button id="open-auth-btn" onclick="openAuthModal()" style="padding:6px 12px; cursor:pointer; border-radius:6px; border:1px solid #555; background:#222; color:#fff;">Sign In / Sync</button>
+  <button id="sync-now-btn" onclick="syncToCloud(true)" style="display:none; padding:6px 10px; cursor:pointer; border-radius:6px; border:1px solid #4caf50; background:#1b3b1e; color:#fff;">↻ Sync</button>
+  <button id="sign-out-btn" onclick="signOutUser()" style="display:none; padding:6px 10px; cursor:pointer; border-radius:6px; border:1px solid #555; background:#222; color:#fff;">Sign Out</button>
+</div>
+
+<!-- Sign In / Sign Up Modal -->
+<div id="auth-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1000; align-items:center; justify-content:center; font-family:sans-serif;">
+  <div style="background:#1e1e1e; color:#fff; padding:24px; border-radius:10px; width:320px; border:1px solid #333;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h3 style="margin:0;">Account & Cloud Sync</h3>
+      <button onclick="closeAuthModal()" style="background:none; border:none; color:#aaa; font-size:18px; cursor:pointer;">✕</button>
+    </div>
+
+    <button onclick="signInWithGoogle()" style="width:100%; padding:10px; margin-bottom:12px; cursor:pointer; border-radius:6px; border:1px solid #444; background:#fff; color:#111; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:8px;">
+      <img src="https://gstatic.com" width="18" height="18" alt="G" />
+      Continue with Google
+    </button>
+
+    <div style="text-align:center; font-size:12px; color:#888; margin-bottom:12px;">or use email</div>
+
+    <input id="auth-email" type="email" placeholder="Email" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#121212; color:#fff;" />
+    <input id="auth-password" type="password" placeholder="Password (min 6 chars)" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:14px; border-radius:6px; border:1px solid #444; background:#121212; color:#fff;" />
+
+    <div style="display:flex; gap:8px;">
+      <button onclick="signInUser()" style="flex:1; padding:10px; cursor:pointer; border-radius:6px; border:none; background:#3b82f6; color:#fff; font-weight:bold;">Sign In</button>
+      <button onclick="signUpUser()" style="flex:1; padding:10px; cursor:pointer; border-radius:6px; border:1px solid #555; background:#2a2a2a; color:#fff;">Sign Up</button>
+    </div>
+    <p id="auth-msg" style="margin-top:12px; font-size:13px; color:#f87171; min-height:18px;"></p>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_94ka-HF_3qe_GK4Fpd2w1w_tCHmR5qJ';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  function openAuthModal() { document.getElementById('auth-modal').style.display = 'flex'; }
+  function closeAuthModal() { document.getElementById('auth-modal').style.display = 'none'; }
+
+  async function signInWithGoogle() {
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: 'https://github.io' }
+    });
+    if (error) document.getElementById('auth-msg').textContent = error.message;
+  }
+
+  async function signUpUser() {
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const msg = document.getElementById('auth-msg');
+    msg.style.color = '#f87171';
+    msg.textContent = 'Creating account...';
+
+    const { error } = await sb.auth.signUp({ email, password });
+    if (error) {
+      msg.textContent = error.message;
+    } else {
+      msg.style.color = '#4ade80';
+      msg.textContent = 'Account created! Syncing...';
+      await syncToCloud(false);
+      closeAuthModal();
+    }
+  }
+
+  async function signInUser() {
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const msg = document.getElementById('auth-msg');
+    msg.style.color = '#f87171';
+    msg.textContent = 'Signing in...';
+
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      msg.textContent = error.message;
+    } else {
+      await syncFromCloud();
+      closeAuthModal();
+    }
+  }
+
+  async function signOutUser() {
+    sessionStorage.removeItem('cloud_synced');
+    await sb.auth.signOut();
+    updateAuthUI(null);
+  }
+
+  async function syncToCloud(notify = false) {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+
+    const payload = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key.startsWith('sb-')) {
+        payload[key] = localStorage.getItem(key);
+      }
+    }
+
+    const { error } = await sb.from('user_progress').upsert({
+      user_id: user.id,
+      data: payload,
+      updated_at: new Date().toISOString()
+    });
+
+    if (notify) alert(error ? 'Sync failed: ' + error.message : 'Progress synced to cloud!');
+  }
+
+  async function syncFromCloud() {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+
+    const { data } = await sb
+      .from('user_progress')
+      .select('data')
+      .eq('user_id', user.id)
+      .single();
+
+    if (data && data.data) {
+      Object.entries(data.data).forEach(([k, v]) => localStorage.setItem(k, v));
+      location.reload();
+    }
+  }
+
+  function updateAuthUI(user) {
+    document.getElementById('user-email').textContent = user ? user.email : '';
+    document.getElementById('open-auth-btn').style.display = user ? 'none' : 'inline-block';
+    document.getElementById('sync-now-btn').style.display = user ? 'inline-block' : 'none';
+    document.getElementById('sign-out-btn').style.display = user ? 'inline-block' : 'none';
+  }
+
+  const originalSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, value) {
+    originalSetItem.apply(this, arguments);
+    if (!key.startsWith('sb-')) syncToCloud(false);
+  };
+
+  sb.auth.onAuthStateChange(async (event, session) => {
+    updateAuthUI(session?.user || null);
+    if (event === 'SIGNED_IN' && session?.user && !sessionStorage.getItem('cloud_synced')) {
+      sessionStorage.setItem('cloud_synced', 'true');
+      await syncFromCloud();
+    }
+  });
+</script>
+
 </body>
 </html>
