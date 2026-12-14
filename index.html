@@ -2,7 +2,6 @@
 <html lang="en">
 
 <head>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Game Review</title>
@@ -288,7 +287,7 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
     <div id="auth-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
       <span id="user-email" class="mut" style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
       <button type="button" id="open-auth-btn" onclick="openAuthModal()">Sign In / Sync</button>
-      <button type="button" id="sync-now-btn" onclick="syncToCloud(true)" style="display:none;">↻ Sync</button>
+      <button type="button" id="sync-now-btn" onclick="syncNow()" style="display:none;">↻ Sync</button>
       <button type="button" id="sign-out-btn" onclick="signOutUser()" style="display:none;">Sign Out</button>
     </div>
   </div>
@@ -2660,7 +2659,7 @@ $('graph').addEventListener('pointerleave',()=>{
 $('graph').onclick=e=>{const r=$('graph').getBoundingClientRect();go(Math.round((e.clientX-r.left)/r.width*G.moves.length))};
 document.addEventListener('keydown',e=>{
   if(!$('fenModal').hidden){if(e.key==='Escape'){e.preventDefault();$('fenModal').hidden=true}return}
-  if(!G||e.ctrlKey||e.metaKey||e.altKey||document.body.classList.contains('inOpenings'))return;
+  if(!G||e.ctrlKey||e.metaKey||e.altKey||!$('review').offsetParent||$('auth-modal').style.display==='flex')return;
   if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   /* Space and Enter belong to whichever control has focus. */
   if((e.key===' '||e.key==='Enter')&&e.target.closest?.('button,summary,a,[role="button"]'))return;
@@ -3374,14 +3373,14 @@ const OPENINGS=[{"id": "ruy", "name": "Ruy Lopez (Spanish)", "eco": "C60–C99",
 /* Sicilian lines added later go at the end: saved progress is stored by line number */
 OPENINGS.find(o=>o.id==='sicilian').lines.push(...[{"name":"Accelerated Dragon (7.Bc4)","moves":[["e4","White takes the centre."],["c5","The Sicilian: Black fights for d4 from the side."],["Nf3","Develops and prepares d4."],["Nc6","Develops and controls d4."],["d4","White opens the centre."],["cxd4","Trade your flank pawn for a central one."],["Nxd4","White recaptures."],["g6","The Accelerated Dragon: fianchetto at once, before playing ...d6, so ...d5 can come in one move."],["Nc3","Defends e4."],["Bg7","The bishop takes the long diagonal and hits d4."],["Be3","Supports the d4-knight."],["Nf6","Develops and attacks e4."],["Bc4","Aims at f7 and tries to stop ...d5."],["O-O","Get the king safe."],["Bb3","Steps back so ...Qa5 or ...Nxe4 tricks do not hit the bishop."],["d6","Now ...d6, keeping White's e5 push under control."],["f3","Protects e4 and stops ...Ng4."],["Bd7","Finishes developing and frees c8 for a rook."],["Qd2","White prepares to castle queenside and attack."],["Nxd4","Swap knights to open the way for your queenside pawns."],["Bxd4","White recaptures."],["b5","Start the queenside attack before White's kingside attack arrives."]]},{"name":"Accelerated Dragon vs Maroczy Bind","moves":[["e4","White takes the centre."],["c5","The Sicilian: Black fights for d4 from the side."],["Nf3","Develops and prepares d4."],["Nc6","Develops and controls d4."],["d4","White opens the centre."],["cxd4","Trade your flank pawn for a central one."],["Nxd4","White recaptures."],["g6","The Accelerated Dragon: fianchetto at once, before playing ...d6, so ...d5 can come in one move."],["c4","The Maroczy Bind: two pawns clamp d5. This is White's most solid try."],["Nf6","Attack e4 first."],["Nc3","Defends e4."],["d6","Stops e5 and opens the c8-bishop."],["Be2","Quiet development."],["Nxd4","With less space, trading pieces helps you."],["Qxd4","White recaptures."],["Bg7","Now the bishop hits the queen's diagonal."],["Be3","Develops and shields the queen."],["O-O","Get the king safe."],["Qd2","The queen leaves the diagonal."],["Be6","Develops and pressures c4."],["Rc1","Defends the c4 area."],["Qa5","The queen joins the queenside pressure."],["f3","Holds e4."],["Rfc8","Put a rook on the half-open c-file and prepare ...a6 and ...b5."]]}]);
 /* how soon each line is worth learning, in the same order as the lines: 1 = ~800, 2 = ~1200, 3 = 1600+ */
-const OB_TIER={ruy:[2,1,1,2,3],caro:[1,1,1,3,2],sicilian:[3,2,3,3,1,1,1,1,2],kid:[1,2,2,3,2]};
+const OB_TIER={ruy:[2,1,1,2,3],caro:[1,1,1,3,2],sicilian:[3,2,3,3,1,1,1,1,2],kid:[1,2,1,3,1]};
 const OB_TAG={1:'800',2:'1200',3:'1600+'};
 const obTier=(op,li)=>OB_TIER[op.id]?.[li]||2;
 function obLevel(){try{return +localStorage.getItem('chessOpeningLevel')||1}catch{return 1}}
-/* line numbers to show, easiest first; lines you already learned always stay visible */
+/* line numbers to show at your level, easiest first */
 function obVisible(op){
-  const st=obStore(),max=obLevel();
-  return op.lines.map((_,i)=>i).filter(i=>{const L=st.lines?.[op.id+'|'+i];return obTier(op,i)<=max||L?.learned||L?.mastered})
+  const max=obLevel();
+  return op.lines.map((_,i)=>i).filter(i=>obTier(op,i)<=max)
     .sort((a,b)=>obTier(op,a)-obTier(op,b));
 }
 
@@ -3928,97 +3927,175 @@ window.addEventListener('beforeunload',()=>{stopScan();stopLineJob();stopJob();d
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   const SUPABASE_URL = 'https://naynjphqfpxznbjayxpw.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_94ka-HF_3qe_GK4Fpd2w1w_tCHmR5qJ';
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  /* if the library is blocked or offline, the rest of the site keeps working without accounts */
+  const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   function openAuthModal() { document.getElementById('auth-modal').style.display = 'flex'; }
   function closeAuthModal() { document.getElementById('auth-modal').style.display = 'none'; }
+  function authMsg(text, ok) {
+    const msg = document.getElementById('auth-msg');
+    msg.style.color = ok ? '#4ade80' : '#f87171';
+    msg.textContent = text;
+  }
 
   async function signInWithGoogle() {
     const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: 'https://stojanmario.github.io/chess/' }
     });
-    if (error) document.getElementById('auth-msg').textContent = error.message;
+    if (error) authMsg(error.message);
   }
 
   async function signUpUser() {
     const email = document.getElementById('auth-email').value.trim();
     const password = document.getElementById('auth-password').value;
-    const msg = document.getElementById('auth-msg');
-    msg.style.color = '#f87171';
-    msg.textContent = 'Creating account...';
-
-    const { error } = await sb.auth.signUp({ email, password });
-    if (error) {
-      msg.textContent = error.message;
-    } else {
-      msg.style.color = '#4ade80';
-      msg.textContent = 'Account created! Syncing...';
-      await syncToCloud(false);
-      closeAuthModal();
-    }
+    authMsg('Creating account...');
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) authMsg(error.message);
+    else if (!data.session) authMsg('Check your email to confirm the account, then sign in.', true);
+    else closeAuthModal();
   }
 
   async function signInUser() {
     const email = document.getElementById('auth-email').value.trim();
     const password = document.getElementById('auth-password').value;
-    const msg = document.getElementById('auth-msg');
-    msg.style.color = '#f87171';
-    msg.textContent = 'Signing in...';
-
+    authMsg('Signing in...');
     const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) {
-      msg.textContent = error.message;
-    } else {
-      await syncFromCloud();
-      closeAuthModal();
+    if (error) authMsg(error.message);
+    else closeAuthModal();
+  }
+
+  /* ----- cloud sync -----
+     Only this site's data is synced (keys starting "chess"), minus per-device layout choices.
+     "dirty" lists what changed here since the last sync; everything else follows the cloud,
+     so a device with old data cannot overwrite newer progress. */
+  const SYNC_META = 'sb-chess-sync';
+  const DEVICE_KEYS = ['chessMenu', 'chessDrawerOpen'];
+  const synced = k => k.startsWith('chess') && !DEVICE_KEYS.includes(k);
+  const rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
+  const localKeys = () => Object.keys(localStorage).filter(synced);
+  function readMeta() {
+    try { return { dirty: {}, keys: [], ...JSON.parse(localStorage.getItem(SYNC_META)) }; }
+    catch { return { dirty: {}, keys: [] }; }
+  }
+  function writeMeta(m) { try { rawSet.call(localStorage, SYNC_META, JSON.stringify(m)); } catch {} }
+
+  let pushTimer = null, queue = Promise.resolve(), currentUser = null;
+  /* one sync at a time */
+  const inTurn = job => (queue = queue.then(job, job));
+  function schedulePush() {
+    if (!currentUser) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => inTurn(sync), 1500);
+  }
+  function markDirty(key) {
+    const m = readMeta();
+    m.dirty[key] = Date.now() + Math.random();
+    writeMeta(m);
+    schedulePush();
+  }
+  Storage.prototype.setItem = function (key, value) {
+    const changed = this === localStorage && synced(String(key)) && this.getItem(key) !== String(value);
+    rawSet.call(this, key, value);
+    if (changed) markDirty(String(key));
+  };
+  Storage.prototype.removeItem = function (key) {
+    const changed = this === localStorage && synced(String(key)) && this.getItem(key) !== null;
+    rawRemove.call(this, key);
+    if (changed) markDirty(String(key));
+  };
+
+  /* Download anything newer, then upload what changed here.
+     Resolves to { changed: true if local data was updated, error: message or null }. */
+  async function sync() {
+    const user = currentUser;
+    if (!user) return { changed: false, error: null };
+    let changed = false;
+    try {
+      const { data: row, error } = await sb.from('user_progress')
+        .select('data, updated_at').eq('user_id', user.id).maybeSingle();
+      if (error) throw error;
+
+      let meta = readMeta();
+      if (meta.uid && meta.uid !== user.id) {
+        /* a different account: never mix one person's progress into another's */
+        if (Object.keys(meta.dirty).length && !confirm('This browser has unsynced progress from another account. Signing in here will remove it. Continue?')) {
+          await sb.auth.signOut();
+          return { changed: false, error: null };
+        }
+        localKeys().forEach(k => { rawRemove.call(localStorage, k); });
+        meta = { dirty: {}, keys: [] };
+        changed = true;
+      }
+
+      if (row && row.updated_at !== meta.stamp) {
+        const cloud = row.data || {};
+        for (const [k, v] of Object.entries(cloud)) {
+          if (!synced(k) || (meta.uid && meta.dirty[k]) || localStorage.getItem(k) === v) continue;
+          rawSet.call(localStorage, k, v);
+          changed = true;
+        }
+        /* deleted on another device */
+        for (const k of meta.keys) {
+          if (k in cloud || meta.dirty[k] || localStorage.getItem(k) === null) continue;
+          rawRemove.call(localStorage, k);
+          changed = true;
+        }
+        meta.keys = Object.keys(cloud).filter(synced);
+        meta.stamp = row.updated_at;
+        if (!meta.uid) for (const k of Object.keys(cloud)) delete meta.dirty[k];
+      }
+      meta.uid = user.id;
+      writeMeta(meta);
+
+      const onlyHere = localKeys().some(k => !meta.keys.includes(k));
+      if (!row || onlyHere || Object.keys(meta.dirty).length) {
+        const sent = { ...meta.dirty };
+        const payload = {};
+        localKeys().forEach(k => { payload[k] = localStorage.getItem(k); });
+        const res = await sb.from('user_progress')
+          .upsert({ user_id: user.id, data: payload, updated_at: new Date().toISOString() })
+          .select('updated_at').single();
+        if (res.error) throw res.error;
+        const now = readMeta();
+        /* keep anything that changed again while uploading */
+        for (const k of Object.keys(sent)) if (now.dirty[k] === sent[k]) delete now.dirty[k];
+        writeMeta({ ...now, uid: user.id, keys: Object.keys(payload), stamp: res.data.updated_at });
+        if (Object.keys(now.dirty).length) schedulePush();
+      }
+      setSyncState(null);
+      return { changed, error: null };
+    } catch (e) {
+      setSyncState(e.message || 'No connection');
+      return { changed, error: e.message || 'No connection' };
     }
+  }
+
+  function setSyncState(error) {
+    const b = document.getElementById('sync-now-btn');
+    b.textContent = error ? '↻ Sync ⚠' : '↻ Sync';
+    b.title = error ? 'Last sync failed: ' + error : '';
+  }
+  function redraw() {
+    showSaved();
+    updateDeckBadge();
+    if (typeof Chess !== 'undefined') renderOpeningsHome();
+  }
+
+  async function syncNow() {
+    const res = await inTurn(sync);
+    if (res.changed) redraw();
+    alert(res.error ? 'Sync failed: ' + res.error : 'Progress synced to cloud!');
   }
 
   async function signOutUser() {
-    sessionStorage.removeItem('cloud_synced');
+    clearTimeout(pushTimer);
+    await inTurn(sync);
     await sb.auth.signOut();
-    updateAuthUI(null);
-  }
-
-  async function syncToCloud(notify = false) {
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) return;
-
-    const payload = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key.startsWith('sb-')) {
-        payload[key] = localStorage.getItem(key);
-      }
-    }
-
-    const { error } = await sb.from('user_progress').upsert({
-      user_id: user.id,
-      data: payload,
-      updated_at: new Date().toISOString()
-    });
-
-    if (notify) alert(error ? 'Sync failed: ' + error.message : 'Progress synced to cloud!');
-  }
-
-  async function syncFromCloud() {
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) return;
-
-    const { data } = await sb
-      .from('user_progress')
-      .select('data')
-      .eq('user_id', user.id)
-      .single();
-
-    if (data && data.data) {
-      Object.entries(data.data).forEach(([k, v]) => localStorage.setItem(k, v));
-      location.reload();
-    }
   }
 
   function updateAuthUI(user) {
@@ -4028,19 +4105,32 @@ window.addEventListener('beforeunload',()=>{stopScan();stopLineJob();stopJob();d
     document.getElementById('sign-out-btn').style.display = user ? 'inline-block' : 'none';
   }
 
-  const originalSetItem = localStorage.setItem;
-  localStorage.setItem = function(key, value) {
-    originalSetItem.apply(this, arguments);
-    if (!key.startsWith('sb-')) syncToCloud(false);
-  };
-
-  sb.auth.onAuthStateChange(async (event, session) => {
-    updateAuthUI(session?.user || null);
-    if (event === 'SIGNED_IN' && session?.user && !sessionStorage.getItem('cloud_synced')) {
-      sessionStorage.setItem('cloud_synced', 'true');
-      await syncFromCloud();
-    }
-  });
+  if (!sb) {
+    document.getElementById('auth-bar').style.display = 'none';
+  } else {
+    let firstSync = true;
+    sb.auth.onAuthStateChange((event, session) => {
+      const user = session?.user || null;
+      updateAuthUI(user);
+      const isNew = user && user.id !== currentUser?.id;
+      currentUser = user;
+      /* Supabase calls must not be awaited inside this callback (it can freeze), so sync afterwards */
+      if (isNew) setTimeout(async () => {
+        const res = await inTurn(sync);
+        /* reload once so sound, theme and username pick up the downloaded values */
+        if (res.changed && firstSync) location.reload();
+        else if (res.changed) redraw();
+        firstSync = false;
+      }, 0);
+    });
+    /* coming back to the tab: fetch newer progress; leaving it: upload right away */
+    document.addEventListener('visibilitychange', async () => {
+      if (!currentUser) return;
+      clearTimeout(pushTimer);
+      const res = await inTurn(sync);
+      if (res.changed) redraw();
+    });
+  }
 </script>
 
 
