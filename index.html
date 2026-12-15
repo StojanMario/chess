@@ -3577,7 +3577,7 @@ function obTestResults(){
   $('obTitle').textContent='Test complete';$('obMeta').textContent='';
   const box=$('obQuiz');box.hidden=false;
   box.replaceChildren(el('div',clean+' of '+n+(n===1?' line':' lines')+' played with no mistakes','obscore'),
-    el('p',T.failed.length?'These lost their ✓ until you play them through cleanly:':'You still know them all.','mut'));
+    el('p',T.failed.length?'These need another look (you keep their ✓):':'You still know them all.','mut'));
   if(T.failed.length){const u=el('ul');u.append(...T.failed.map(({op,li})=>el('li',op.lines[li].name)));box.append(u)}
   const row=el('div',null,'row');
   const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;row.append(b)};
@@ -3674,7 +3674,7 @@ function obAuto(){
 function obFinish(){
   const st=obStore();st.lines=st.lines||{};st.srs=st.srs||{};st.newLog=st.newLog||{};
   const k=obLineKey(OB.op,OB.li),old=st.lines[k]||{};
-  const mastered=OB.mistakes===0;
+  const mastered=!!old.mastered||OB.mistakes===0;
   st.lines[k]={...old,learned:true,mastered,best:Math.min(old.best??99,OB.mistakes),runs:(old.runs||0)+1,at:Date.now()};
   /* add every move you played to the review schedule: right first time = back in 1 day, missed = back in 10 minutes */
   const now=Date.now();let added=0;
@@ -3688,14 +3688,14 @@ function obFinish(){
   if(!old.runs){const day=obToday();st.newLog[day]=st.newLog[day]||[];if(!st.newLog[day].includes(k))st.newLog[day].push(k);overCap=st.newLog[day].length>NEW_CAP}
   obSave(st);
   OB.msg={cls:'done',head:OB.mistakes===0?'🎉 Line complete with no mistakes. Learned!':'Line complete with '+OB.mistakes+(OB.mistakes===1?' mistake.':' mistakes.'),
-    text:(OB.mistakes===0?'Try another line, or start your review.':'Not learned yet. Practise it again and play the whole line without a mistake.')
+    text:(OB.mistakes===0?'Try another line, or start your review.':old.mastered?'You keep your ✓, but this line needs another look.':'Not learned yet. Practise it again and play the whole line without a mistake.')
       +(added?' '+added+(added===1?' new move was':' new moves were')+' added to your review schedule.':'')
       +(overCap?' That is more than '+NEW_CAP+' new lines today. Reviews work best if you let them catch up before adding more.':'')};
   if(OB.test){
     const T=OB.test;T.done=true;
     if(OB.mistakes)T.failed.push(T.list[T.i]);
     OB.msg.head=OB.mistakes?'Line finished with '+OB.mistakes+(OB.mistakes===1?' mistake.':' mistakes.'):'✓ Line complete with no mistakes.';
-    OB.msg.text=OB.mistakes?'It loses its ✓ until you play it through cleanly.':'';
+    OB.msg.text=OB.mistakes?'You keep the ✓, but this line needs another look.':'';
   }
   obRender();renderOpeningsHome();
 }
@@ -3811,7 +3811,7 @@ function obClick(e){if(OB.mode==='quiz')obQuizClick(obSqAt(e));else obPractiseCl
 /* a wrong move from memory means the line is not learned until the next clean run */
 function obUnlearn(){
   const st=obStore(),L=st.lines?.[obLineKey(OB.op,OB.li)];
-  if(L?.mastered){L.mastered=false;obSave(st);renderOpeningsHome()}
+  /* a ✓ stays once earned: a slip in later practice does not remove it */
 }
 function obPractiseClick(e){
   if(OB.mode!=='practise'||OB.ply>=OB.moves.length||!obMine(OB.ply))return;
