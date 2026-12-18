@@ -324,7 +324,7 @@ body.inOpenings #review{display:none}
   </div>
   <div class="row" style="margin-top:8px">
     <button type="button" id="scanStart" class="primary">!! Scan all games for brilliant moves</button>
-    <select id="scanDepth" aria-label="Scan depth"><option value="13" selected>Scan depth 13</option><option value="18">Scan depth 18 (much slower)</option></select>
+    <select id="scanDepth" aria-label="Scan depth"><option value="13" selected>Scan: quick (depth 13, max 0.2 s)</option><option value="18">Scan: fast (depth 18, max 0.4 s)</option></select>
     <button type="button" id="scanStop" hidden>Stop scan</button>
   </div>
   <progress id="scanProg" value="0" max="1" hidden style="width:100%"></progress>
@@ -448,7 +448,7 @@ body.inOpenings #review{display:none}
     </div>
 
     <div class="row" style="margin-bottom:8px">
-      <select id="depth" aria-label="Analysis depth"><option value="13">Quick (depth 13)</option><option value="18" selected>Fast (depth 18)</option><option value="22">Standard (depth 22, slow)</option><option value="24">Deep (depth 24, very slow)</option><option value="26">Maximum (depth 26, extremely slow)</option></select>
+      <select id="depth" aria-label="Analysis depth"><option value="13">Quick (depth 13, max 0.2 s per position)</option><option value="18" selected>Fast (depth 18, max 0.4 s)</option><option value="22">Standard (depth 22, max 1.5 s)</option><option value="24">Deep (depth 24, max 4 s)</option><option value="26">Maximum (depth 26, max 10 s)</option></select>
       <button id="analyze" class="primary">Analyze game</button><button id="cancel" hidden>Cancel</button>
     </div>
     <progress id="prog" value="0" max="1" hidden></progress>
@@ -1078,7 +1078,10 @@ function evalCacheKey(fen,depth,multi){
   // Halfmove/fullmove counters don't change tactical/positional evaluation for a given FEN
   return fen.split(' ').slice(0,4).join(' ')+'@d'+depth+'m'+multi;
 }
-async function evaluate(j,fen,depth,progress,{multi=1,cache=true}={}){
+/* Analysis stops at the chosen depth or after a per-position time cap, whichever comes first. */
+const TIME_CAP={13:200,18:400,22:1500,24:4000,26:10000};
+const goCmd=(depth,timed)=>'go depth '+depth+(timed&&TIME_CAP[depth]?' movetime '+TIME_CAP[depth]:'');
+async function evaluate(j,fen,depth,progress,{multi=1,cache=true,timed=false}={}){
   const t=terminalEval(fen);if(t)return t;
   const cacheKey=evalCacheKey(fen,depth,multi);
   const cached=cache?posEvalCache.get(cacheKey):null;
@@ -1088,7 +1091,7 @@ async function evaluate(j,fen,depth,progress,{multi=1,cache=true}={}){
   }
   const sign=fen.split(' ')[1]==='w'?1:-1;
   const found=[];
-  const {line,aborted}=await search(j,['position fen '+fen,'go depth '+depth],l=>{
+  const {line,aborted}=await search(j,['position fen '+fen,goCmd(depth,timed)],l=>{
     const s=l.match(/ score (cp|mate) (-?\d+)/);
     if(l.startsWith('info')&&s&&!/ (lowerbound|upperbound)/.test(l)){
       const v=+s[2],k=+(l.match(/ multipv (\d+)/)?.[1]||1)-1,p=l.match(/ pv (.+)$/);
@@ -1670,7 +1673,7 @@ $('cancel').onclick=()=>{stopJob();say('Analysis cancelled.')};
 async function refineMultiPv(j,fen,depth,existingEv){
   const sign=fen.split(' ')[1]==='w'?1:-1;
   const found=[];
-  const {line,aborted}=await search(j,['position fen '+fen,'go depth '+depth],l=>{
+  const {line,aborted}=await search(j,['position fen '+fen,goCmd(depth,true)],l=>{
     const s=l.match(/ score (cp|mate) (-?\d+)/);
     if(l.startsWith('info')&&s&&!/ (lowerbound|upperbound)/.test(l)){
       const v=+s[2],k=+(l.match(/ multipv (\d+)/)?.[1]||1)-1,p=l.match(/ pv (.+)$/);
@@ -1709,7 +1712,7 @@ $('analyze').onclick=async()=>{
     await send(j,['setoption name Hash value 64','setoption name MultiPV value 1','ucinewgame','isready'],l=>l==='readyok');
     const criticalIndices=[];
     for(let i=0;i<game.fens.length;i++){
-      const ev=await evaluate(j,game.fens[i],depth);
+      const ev=await evaluate(j,game.fens[i],depth,null,{timed:true});
       if(j.dead){if(uiRaf)cancelAnimationFrame(uiRaf);return;}
       game.evals[i]=ev;
       if(i){
@@ -3282,10 +3285,10 @@ async function scanGame(j,pgn,color,depth){
     if(j.dead)throw Error('cancelled');
     if(m.color!==color||i<book||!sacrificePossible(m,after))continue;
     const s=color==='w'?1:-1;
-    const b=await evaluate(j,after,depth);
+    const b=await evaluate(j,after,depth,null,{timed:true});
     const now=winPct(b.cp*s);
     if(now<45||!isSacrifice(m,before,after,b))continue;
-    const a=await evaluate(j,before,depth);
+    const a=await evaluate(j,before,depth,null,{timed:true});
     const was=winPct(a.cp*s),loss=m.from+m.to+(m.promotion||'')===a.best?0:Math.max(0,was-now);
     if(loss<2&&was<95)found.push({ply:i+1,move:Math.floor(i/2)+1+(color==='w'?'. ':'... ')+m.san});
   }
