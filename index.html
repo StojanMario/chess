@@ -263,6 +263,7 @@ body.inOpenings #review{display:none}
 #obMoves button.hidden{color:transparent;text-shadow:0 0 8px #929dad80}
 #obQuiz.bar{position:static;border:1px solid var(--acc)}
 #obBoardWrap #obQuiz{margin-top:10px}
+#obBoard.drag{touch-action:none}
 
 #obInfo,#obQuiz{background:var(--soft);border-radius:12px;padding:12px;min-height:96px}
 #obInfo .head,.obfeed .head{font-weight:700;margin-bottom:4px}.obfeed .head{margin-top:2px}
@@ -3597,7 +3598,7 @@ function obDraw(){
     if(last&&(sq===last.from||sq===last.to))s+=`<rect x="${x}" y="${y}" width="100" height="100" fill="#ffe14d" opacity=".48"/>`;
     if(sq===OB.sel)s+=`<rect x="${x}" y="${y}" width="100" height="100" fill="#2dd4a7" opacity=".65"/>`;
     const p=board.get(sq);
-    if(p)s+=`<g transform="translate(${x+5},${y+5}) scale(2)">${PIECE_SVG[p.color+p.type]}</g>`;
+    if(p)s+=`<g data-sq="${sq}" transform="translate(${x+5},${y+5}) scale(2)">${PIECE_SVG[p.color+p.type]}</g>`;
     if(targets.includes(sq))s+=p?`<circle cx="${x+50}" cy="${y+50}" r="42" fill="none" stroke="#0a7d5c" stroke-width="8" opacity=".65"/>`:`<circle cx="${x+50}" cy="${y+50}" r="15" fill="#0a7d5c" opacity=".65"/>`;
     const cf=dark?theme.coordD:theme.coordL;
     if(x===0)s+=`<text x="5" y="${y+21}" font-size="18" font-weight="700" fill="${cf}">${r}</text>`;
@@ -3611,7 +3612,33 @@ function obDraw(){
     const [x1,y1]=obXY(next.from),[x2,y2]=obXY(next.to);
     s+=`<defs><marker id="obah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs><line x1="${x1+50}" y1="${y1+50}" x2="${x2+50}" y2="${y2+50}" stroke="${col}" stroke-width="15" opacity=".75" marker-end="url(#obah)"/>`;
   }
+  $('obBoard').classList.toggle('drag',OB.mode!=='learn');
   $('obBoard').innerHTML=s;
+  if(obDrag?.moved){const n=$('obBoard').querySelector(`[data-sq="${obDrag.from}"]`);if(n)n.setAttribute('opacity','.25')}
+  obAnimate(last);
+}
+let obShown=null,obDrag=null,obJD=0;
+function obSlide(from,to){
+  const node=$('obBoard').querySelector(`[data-sq="${to}"]`);
+  if(!node?.animate)return;
+  const [x1,y1]=obXY(from),[x2,y2]=obXY(to),base=node.getAttribute('transform')||'';
+  $('obBoard').append(node);
+  node.animate([{transform:`translate(${x1-x2}px,${y1-y2}px) ${base}`},{transform:`translate(0px,0px) ${base}`}],{duration:300,easing:'cubic-bezier(.25,.8,.25,1)'});
+}
+/* Slides the piece that just moved (or moved back, when stepping backwards). */
+function obAnimate(last){
+  const now={fen:obFen(),flip:OB.flip,last},old=obShown;obShown=now;
+  if(OB.noAnim){OB.noAnim=false;return}
+  if(!old||old.flip!==now.flip||old.fen===now.fen||still.matches)return;
+  const same=(a,b)=>a.split(' ')[0]===b.split(' ')[0];
+  const tryMv=(fen,m)=>{if(!m)return null;const c=new Chess(fen),r=c.move({from:m.from,to:m.to,promotion:m.promotion||'q'});return r?{r,fen:c.fen()}:null};
+  let m=null,back=false;
+  const f=tryMv(old.fen,now.last);
+  if(f&&same(f.fen,now.fen))m=f.r;
+  else{const b=tryMv(now.fen,old.last);if(b&&same(b.fen,old.fen)){m=b.r;back=true}}
+  if(!m)return;
+  const rook=m.piece==='k'&&ROOK[m.from+m.to];
+  for(const [a,b] of [[m.from,m.to],...(rook?[rook]:[])])back?obSlide(b,a):obSlide(a,b);
 }
 function obSqAt(e){
   const r=$('obBoard').getBoundingClientRect();
@@ -3620,14 +3647,11 @@ function obSqAt(e){
   if(OB.flip){f=7-f;row=7-row}
   return 'abcdefgh'[f]+(8-row);
 }
-function obClick(e){if(OB.mode==='quiz')obQuizClick(obSqAt(e));else obPractiseClick(e)}
-function obPractiseClick(e){
-  if(OB.mode!=='practise'||OB.ply>=OB.moves.length||!obMine(OB.ply))return;
-  const r=$('obBoard').getBoundingClientRect();
-  let f=Math.floor((e.clientX-r.left)/r.width*8),row=Math.floor((e.clientY-r.top)/r.height*8);
-  if(f<0||f>7||row<0||row>7)return;
-  if(OB.flip){f=7-f;row=7-row}
-  const sq='abcdefgh'[f]+(8-row),c=new Chess(OB.fens[OB.ply]),p=c.get(sq);
+function obClick(e){if(Date.now()-obJD<250)return;if(OB.mode==='quiz')obQuizClick(obSqAt(e));else obPractiseClick(e)}
+function obPractiseClick(e){obPractiseSq(obSqAt(e))}
+function obPractiseSq(sq){
+  if(!sq||OB.mode!=='practise'||OB.ply>=OB.moves.length||!obMine(OB.ply))return;
+  const c=new Chess(OB.fens[OB.ply]),p=c.get(sq);
   if(p&&p.color===c.turn()){OB.sel=OB.sel===sq?null:sq;obDraw();return}
   if(!OB.sel)return;
   const m=c.move({from:OB.sel,to:sq,promotion:'q'});OB.sel=null;
@@ -3790,6 +3814,45 @@ function obQuizClick(sq){
 
 /* ----- wiring ----- */
 $('obBoard').onclick=obClick;
+function obCanMove(){
+  if(OB.mode==='practise')return OB.ply<OB.moves.length&&obMine(OB.ply);
+  if(OB.mode==='quiz'){const q=OB.quiz?.cur;return !!q&&!q.done}
+  return false;
+}
+$('obBoard').addEventListener('pointerdown',e=>{
+  if(e.button!==0&&e.pointerType==='mouse')return;
+  if(!obCanMove())return;
+  const sq=obSqAt(e);if(!sq)return;
+  const c=new Chess(obFen()),p=c.get(sq);
+  if(!p||p.color!==c.turn())return;
+  obDrag={from:sq,piece:p.color+p.type,x:e.clientX,y:e.clientY,moved:false,ghost:null,id:e.pointerId};
+  try{$('obBoard').setPointerCapture(e.pointerId)}catch{}
+});
+$('obBoard').addEventListener('pointermove',e=>{
+  const d=obDrag;if(!d||e.pointerId!==d.id)return;
+  if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){
+    d.moved=true;OB.sel=d.from;
+    const g=document.createElementNS('http://www.w3.org/2000/svg','svg'),sz=$('obBoard').getBoundingClientRect().width/8;
+    g.setAttribute('viewBox','0 0 45 45');g.setAttribute('width',sz);g.setAttribute('height',sz);g.classList.add('drag-ghost');
+    g.innerHTML=PIECE_SVG[d.piece];document.body.appendChild(g);d.ghost=g;
+    obDraw();
+  }
+  if(d.ghost){d.ghost.style.left=e.clientX+'px';d.ghost.style.top=e.clientY+'px'}
+});
+function obDragEnd(e,cancel){
+  const d=obDrag;if(!d||e.pointerId!==d.id)return;
+  obDrag=null;d.ghost?.remove();
+  if(!d.moved)return;
+  obJD=Date.now();
+  const to=cancel?null:obSqAt(e);
+  if(!to){OB.sel=null;obDraw();return}
+  if(to===d.from){OB.sel=d.from;obDraw();return}
+  OB.sel=d.from;OB.noAnim=true;
+  if(OB.mode==='quiz')obQuizClick(to);else obPractiseSq(to);
+  obDraw();
+}
+$('obBoard').addEventListener('pointerup',e=>obDragEnd(e,false));
+$('obBoard').addEventListener('pointercancel',e=>obDragEnd(e,true));
 $('obFirst').onclick=()=>{OB.ply=0;obRender()};
 $('obPrev').onclick=()=>{OB.ply=Math.max(0,OB.ply-1);obRender()};
 $('obNext').onclick=()=>{OB.ply=Math.min(OB.moves.length,OB.ply+1);obRender()};
