@@ -262,6 +262,7 @@ body.inOpenings #review{display:none}
 #obMoves button.on{border-color:var(--acc);background:#173d34}#obMoves button.mine{font-weight:700}
 #obMoves button.hidden{color:transparent;text-shadow:0 0 8px #929dad80}
 #obQuiz.bar{position:static;border:1px solid var(--acc)}
+#obBoardWrap #obQuiz{margin-top:10px}
 
 #obInfo,#obQuiz{background:var(--soft);border-radius:12px;padding:12px;min-height:96px}
 #obInfo .head,.obfeed .head{font-weight:700;margin-bottom:4px}.obfeed .head{margin-top:2px}
@@ -3503,7 +3504,7 @@ function obLine(li){
 }
 function obMode(mode){
   clearTimeout(OB.timer);
-  OB.mode=mode;OB.ply=0;OB.sel=null;OB.wrong=0;OB.mistakes=0;OB.msg=null;OB.quiz=null;OB.missed=new Set();
+  OB.mode=mode;OB.ply=0;OB.sel=null;obPlaceQuiz();OB.wrong=0;OB.mistakes=0;OB.msg=null;OB.quiz=null;OB.missed=new Set();
   for(const id of ['obModes','obDetails','obResetRow'])$(id).hidden=false;
   for(const [id,m] of [['obLearn','learn'],['obPractise','practise'],['obQuizBtn','quiz']]){
     $(id).classList.toggle('on',m===mode);$(id).setAttribute('aria-pressed',m===mode);
@@ -3712,9 +3713,17 @@ function obQuizBar(on){
   }
   document.body.style.setProperty('--qbar',(box.offsetHeight+16)+'px');
 }
+/* On narrow screens the question sits directly under the board, so no scrolling is needed. */
+function obPlaceQuiz(){
+  const q=$('obQuiz'),wrap=$('obBoardWrap');
+  const want=OB.mode==='quiz'&&matchMedia('(max-width:820px)').matches;
+  if(want){if(q.parentNode!==wrap)wrap.append(q)}
+  else if(q.parentNode===wrap)$('obResetRow').before(q);
+}
+addEventListener('resize',()=>{if(OB.op||OB.quiz)obPlaceQuiz()});
 function obQuizStart(){OB.quiz={qs:obBuildQuiz(OB.op),i:0,score:0,done:false,cur:null};obQuizShow()}
 function obQuizShow(){
-  const Q=OB.quiz,box=$('obQuiz');box.replaceChildren();OB.sel=null;
+  const Q=OB.quiz,box=$('obQuiz');box.replaceChildren();OB.sel=null;obPlaceQuiz();
   obQuizBar(!Q.done);
   if(Q.done&&Q.srs){obReviewDone(Q,box);return}
   if(Q.done){
