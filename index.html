@@ -3408,7 +3408,7 @@ function obIndex(){
   for(const op of OPENINGS)op.lines.forEach((l,li)=>{
     const p=obParsed(op,li),side=obSideOf(op,li);
     p.moves.forEach((m,k)=>{if(m.color!==side)return;const key=obKey(p.fens[k],m.san);
-      if(!obIdx.has(key))obIdx.set(key,{key,op,l,side,k,fen:p.fens[k],m,moves:p.moves})});
+      if(!obIdx.has(key))obIdx.set(key,{key,op,l,side,k,fen:p.fens[k],fens:p.fens,m,moves:p.moves,names:[l.name]});else{const e=obIdx.get(key);if(e.op===op&&!e.names.includes(l.name))e.names.push(l.name)}});
   });
   return obIdx;
 }
@@ -3675,10 +3675,10 @@ function obBuildQuiz(op,count=10){
     const p=obParse(l),side=obSideOf(op,li);
     p.moves.forEach((m,k)=>{
       const id=p.fens[k]+'|'+m.san;
-      if(m.color===side&&k>=2&&!seen.has(id)){seen.add(id);pool.push({k,fen:p.fens[k],m,moves:p.moves,side,line:l.name})}
+      if(m.color===side&&k>=2&&!seen.has(id)){seen.add(id);pool.push({k,fen:p.fens[k],fens:p.fens,m,moves:p.moves,side,line:l.name})}
     });
   });
-  return obShuffle(pool).slice(0,count).map(q=>({fen:q.fen,flip:q.side==='b',last:q.moves[q.k-1],
+  return obShuffle(pool).slice(0,count).map(q=>({fen:q.fen,flip:q.side==='b',last:q.moves[q.k-1],prev:q.fens[q.k-1],
     prompt:'You play '+obSideName(q.side)+'. Play the move this line continues with.',
     context:q.line+': '+obMoveText(q.moves,q.k),answer:{from:q.m.from,to:q.m.to,san:q.m.san,piece:q.m.piece},why:q.m.why,
     miss:0,shown:false,reveal:false,done:false}));
@@ -3687,9 +3687,9 @@ function obBuildQuiz(op,count=10){
 function obBuildReview(items){
   return items.map(({it})=>{
     const m=it.m,last=it.k?it.moves[it.k-1]:null;
-    return {key:it.key,fen:it.fen,fen0:it.fen,flip:it.side==='b',last,last0:last,
+    return {key:it.key,fen:it.fen,fen0:it.fen,flip:it.side==='b',last,last0:last,prev:it.k?it.fens[it.k-1]:null,
       prompt:'You play '+obSideName(it.side)+'. What is the move?',
-      context:it.op.name+(it.k?': '+obMoveText(it.moves,it.k):' · start position'),
+      context:it.op.name+' · '+(it.names.length>2?it.names[0]+' and '+(it.names.length-1)+' more lines':it.names.join(' / '))+(it.k?': '+obMoveText(it.moves,it.k):' · start position'),
       answer:{from:m.from,to:m.to,san:m.san,piece:m.piece},why:m.why,miss:0,shown:false,reveal:false,done:false,retry:false};
   });
 }
@@ -3747,7 +3747,7 @@ function obPlaceQuiz(){
 addEventListener('resize',()=>{if(OB.op||OB.quiz)obPlaceQuiz()});
 function obQuizStart(){OB.quiz={qs:obBuildQuiz(OB.op),i:0,score:0,done:false,cur:null};obQuizShow()}
 function obQuizShow(){
-  const Q=OB.quiz,box=$('obQuiz');box.replaceChildren();OB.sel=null;obPlaceQuiz();
+  const Q=OB.quiz,box=$('obQuiz');clearTimeout(OB.timer);box.replaceChildren();OB.sel=null;obPlaceQuiz();
   obQuizBar(!Q.done);
   if(Q.done&&Q.srs){obReviewDone(Q,box);return}
   if(Q.done){
@@ -3778,11 +3778,23 @@ function obQuizShow(){
   const show=el('button','Show answer');show.type='button';
   show.onclick=()=>{q.shown=true;q.reveal=true;obQuizFeed(el('div','The move is '+q.answer.san+' (green arrow). Play it on the board to continue. (No point for this question.)','mut'));obDraw()};
   row.append(hint,show);box.append(feed,row);
+  /* Show the position before the opponent's last move, then slide that move in. */
+  if(q.prev&&q.last&&!q.retry&&!still.matches){
+    const real={fen:q.fen,last:q.last};
+    q.animating=true;q.fen=q.prev;q.last=null;obDraw();
+    OB.timer=setTimeout(()=>{
+      if(OB.quiz?.cur!==q)return;
+      q.fen=real.fen;q.last=real.last;q.animating=false;
+      if(real.last.san)obPlaySound(real.last);
+      obDraw();
+    },450);
+    return;
+  }
   obDraw();
 }
 function obQuizFeed(...nodes){const f=$('obQuiz').querySelector('.obfeed');if(f)f.replaceChildren(...nodes)}
 function obQuizClick(sq){
-  const Q=OB.quiz,q=Q?.cur;if(!sq||!q||q.done)return;
+  const Q=OB.quiz,q=Q?.cur;if(!sq||!q||q.done||q.animating)return;
   const c=new Chess(q.fen),p=c.get(sq);
   if(p&&p.color===c.turn()){OB.sel=OB.sel===sq?null:sq;obDraw();return}
   if(!OB.sel)return;
@@ -3816,7 +3828,7 @@ function obQuizClick(sq){
 $('obBoard').onclick=obClick;
 function obCanMove(){
   if(OB.mode==='practise')return OB.ply<OB.moves.length&&obMine(OB.ply);
-  if(OB.mode==='quiz'){const q=OB.quiz?.cur;return !!q&&!q.done}
+  if(OB.mode==='quiz'){const q=OB.quiz?.cur;return !!q&&!q.done&&!q.animating}
   return false;
 }
 $('obBoard').addEventListener('pointerdown',e=>{
