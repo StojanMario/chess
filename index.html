@@ -3859,7 +3859,7 @@ function obDragEnd(e,cancel){
   const to=cancel?null:obSqAt(e);
   if(!to){OB.sel=null;obDraw();return}
   if(to===d.from){OB.sel=d.from;obDraw();return}
-  OB.sel=d.from;OB.noAnim=true;
+  OB.sel=d.from;
   if(OB.mode==='quiz')obQuizClick(to);else obPractiseSq(to);
   obDraw();
 }
