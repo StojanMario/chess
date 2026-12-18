@@ -2,6 +2,7 @@
 <html lang="en">
 
 <head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Game Review</title>
@@ -236,7 +237,7 @@ button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation
 .story-banner{background:#13232c;border-left:4px solid var(--acc);padding:10px 12px;border-radius:10px;margin-bottom:12px;font-size:14px;line-height:1.45}
 .adj-acc{display:inline-block;margin-top:6px;padding:4px 9px;border-radius:7px;background:#173d34;border:1px solid var(--acc);color:var(--acc);font-size:13px;font-weight:700}
 
-body.inOpenings #review,body.awayReview #review,body.awayReview #elo{display:none}
+body.inOpenings #review{display:none}
 #obBoard *,#board *{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #obBoard ::selection,#board ::selection,#obBoard::selection,#board::selection{background:transparent}
 #obBoard:focus,#obBoard:focus-visible{outline:none}
@@ -247,9 +248,6 @@ body.inOpenings #review,body.awayReview #review,body.awayReview #elo{display:non
 .obcard strong{font-size:16px}.obcard .mut{font-size:13px}
 .obprog{height:6px;border-radius:9px;background:#0e1116;overflow:hidden}.obprog i{display:block;height:100%;background:var(--acc)}
 .obdaily{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:12px;padding:12px;margin-top:12px;border-left:5px solid var(--acc)}
-.repbox{background:var(--soft);border-left:5px solid var(--acc);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px;line-height:1.45}
-.repbox.off{border-left-color:#f08c00}.repbox strong{display:block;margin-bottom:2px}.repbox .row{margin-top:8px}
-.obtest{margin:10px 0}
 .obdaily strong{font-size:16px}.obdaily .mut{font-size:13px}.obdaily .warn{color:#f08c00}
 .obstudy{display:grid;gap:16px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;margin-top:16px}
 .obstudy.solo{grid-template-columns:minmax(0,640px)}
@@ -263,8 +261,8 @@ body.inOpenings #review,body.awayReview #review,body.awayReview #elo{display:non
 #obMoves{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}#obMoves button{padding:5px 9px;font-size:14px}
 #obMoves button.on{border-color:var(--acc);background:#173d34}#obMoves button.mine{font-weight:700}
 #obMoves button.hidden{color:transparent;text-shadow:0 0 8px #929dad80}
-#obQuiz.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,1100px);z-index:40;max-height:40vh;overflow:auto;border-radius:14px 14px 0 0;border:1px solid var(--acc);border-bottom:0;box-shadow:0 -8px 24px #000b}
-body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
+#obQuiz.bar{position:static;border:1px solid var(--acc)}
+
 #obInfo,#obQuiz{background:var(--soft);border-radius:12px;padding:12px;min-height:96px}
 #obInfo .head,.obfeed .head{font-weight:700;margin-bottom:4px}.obfeed .head{margin-top:2px}
 #obInfo .ok,.obfeed .ok{color:#3fa845}#obInfo .bad,.obfeed .bad{color:#e87a12}#obInfo .done{color:var(--acc)}
@@ -278,7 +276,6 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
 .obfeed .primary{margin-top:10px}
 .obscore{font-size:26px;font-weight:800;color:var(--acc);margin:6px 0;outline:none}
 @media (max-width:600px){#user-email{display:none}}
-.obvar{font-weight:700;color:#2dd4a7;margin:4px 0}
 </style>
 </head>
 <body>
@@ -290,7 +287,7 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
     <div id="auth-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
       <span id="user-email" class="mut" style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
       <button type="button" id="open-auth-btn" onclick="openAuthModal()">Sign In / Sync</button>
-      <button type="button" id="sync-now-btn" onclick="syncNow()" style="display:none;">↻ Sync</button>
+      <button type="button" id="sync-now-btn" onclick="syncToCloud(true)" style="display:none;">↻ Sync</button>
       <button type="button" id="sign-out-btn" onclick="signOutUser()" style="display:none;">Sign Out</button>
     </div>
   </div>
@@ -364,7 +361,6 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
   <h2>Learn openings</h2>
   <p class="mut">Learn a line by stepping through it with the reason for every move, then practise it from memory. Each move you play from memory joins your review schedule: moves you know come back less and less often, and moves you miss come back sooner. Lines you learn are saved in this browser. Do your daily review first, or practise anytime: extra practice never disturbs your schedule.</p>
   <div id="obDaily" class="obdaily"></div>
-  <label class="row">My level <select id="obLevel"><option value="1">About 800: the essentials</option><option value="2">About 1200: add more lines</option><option value="3">1600+: everything</option></select></label>
   <div id="obCards" class="obcards"></div>
   <div id="obStudy" class="obstudy" hidden>
     <section id="obBoardWrap">
@@ -391,7 +387,6 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
       <div class="oblines" id="obLines" role="tablist" aria-label="Lines"></div>
       <div id="obMoves" aria-label="Moves in this line"></div>
       <div id="obInfo" aria-live="polite"></div>
-      <div class="row obtest" id="obTestBar" hidden><button type="button" id="obTestStop">Stop test</button></div>
       <div id="obQuiz" hidden></div>
       <div class="row" id="obResetRow" style="margin-top:10px"><button type="button" id="obReset">Reset progress for this opening</button></div>
     </section>
@@ -458,7 +453,6 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
     <p id="reviewStatus" class="mut" role="status" style="margin:6px 0 0" hidden></p>
     <label class="row" style="margin-top:6px">I played <select id="side"><option value="">Choose a side</option><option value="w">White</option><option value="b">Black</option></select></label>
     <p id="opening" class="mut"></p>
-    <div id="repBox" class="repbox" hidden></div>
     <div class="graph-wrap" id="graphWrap">
       <svg id="graph" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-label="Evaluation graph"></svg>
       <div id="graphTip" class="graph-tip" hidden></div>
@@ -909,13 +903,8 @@ $('toggleTopDrawer').onclick=()=>setTopDrawer(!topDrawerOpen);
 $('collapsedMenuBar').onclick=()=>setTopDrawer(true);
 $('collapsedMenuBar').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setTopDrawer(true)}};
 
-/* the game review and rating panel belong to the menu they were opened from */
-var reviewHome='load';
 function showMenu(name){
   activeMenuTab=name;
-  const away=name!==reviewHome;
-  document.body.classList.toggle('awayReview',away);
-  if(away)stopPlay();
   const saved=name==='saved',ob=name==='openings';
   $('menuLoad').setAttribute('aria-selected',name==='load');$('menuSaved').setAttribute('aria-selected',saved);$('menuOpenings').setAttribute('aria-selected',ob);
   if(!topDrawerOpen)setTopDrawer(true);
@@ -970,8 +959,7 @@ function openPosition(fen,flip,known){
   const head={Event:'Custom Position',White:'White',Black:'Black',FEN:fen,SetUp:'1'};
   G={head,moves:[],fens:[c.fen()],pgn:`[SetUp "1"]\n[FEN "${fen}"]\n\n*`,evals:[],rev:[],principles:[],book:0};
   ply=0;flipped=flip;
-  clearTry();showTab('engine');$('opening').textContent='Custom FEN Position';$('repBox').hidden=true;
-  reviewHome=activeMenuTab;document.body.classList.remove('awayReview');
+  clearTry();showTab('engine');$('opening').textContent='Custom FEN Position';
   $('review').hidden=false;$('elo').hidden=true;$('summary').replaceChildren();$('analyze').textContent='Analyze position';say('');
   $('side').value=known||c.turn();setGameControls(false);
   restoreSaved();
@@ -991,14 +979,12 @@ function openPGN(pgn,flip,known){
   for(const m of moves){replay.move({from:m.from,to:m.to,promotion:m.promotion});fens.push(replay.fen())}
   stopLive();stopPlay();G={head,moves,fens,pgn,evals:[],rev:[],principles:[],book:bookPlies(moves)};ply=0;flipped=flip;
   clearTry();showTab('summary');$('opening').textContent=openingName(head,moves);
-  reviewHome=activeMenuTab;document.body.classList.remove('awayReview');
   $('review').hidden=false;$('elo').hidden=true;$('summary').replaceChildren();$('analyze').textContent='Analyze game';say('');
   const name=$('user').value.trim().toLowerCase(),is=n=>!!name&&(n||'').toLowerCase()===name;
   $('side').value=known||(is(head.White)?'w':is(head.Black)?'b':'');
   if(!known&&$('side').value)flipped=$('side').value==='b';
   restoreSaved();
   if(!topDrawerOpen)setTopDrawer(false);
-  repRender();
   render();return true;
 }
 
@@ -2244,7 +2230,6 @@ function render(){
 const myError=i=>!!G.rev[i]&&G.moves[i].color===$('side').value&&['inaccuracy','mistake','miss','blunder'].includes(G.rev[i].label);
 $('side').onchange=()=>{
   if(!G)return;stopPlay();stopLive();clearTry();if($('side').value)flipped=$('side').value==='b';
-  repRender();
   if(!job&&G.rev.length===G.moves.length&&G.evals.length===G.fens.length){
     summary();
     const d=loadSaved(gameKey(G));if(d)saveAnalysis(G,d.depth,d.savedAt);
@@ -2666,7 +2651,7 @@ $('graph').addEventListener('pointerleave',()=>{
 $('graph').onclick=e=>{const r=$('graph').getBoundingClientRect();go(Math.round((e.clientX-r.left)/r.width*G.moves.length))};
 document.addEventListener('keydown',e=>{
   if(!$('fenModal').hidden){if(e.key==='Escape'){e.preventDefault();$('fenModal').hidden=true}return}
-  if(!G||e.ctrlKey||e.metaKey||e.altKey||!$('review').offsetParent||$('auth-modal').style.display==='flex')return;
+  if(!G||e.ctrlKey||e.metaKey||e.altKey||document.body.classList.contains('inOpenings'))return;
   if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   /* Space and Enter belong to whichever control has focus. */
   if((e.key===' '||e.key==='Enter')&&e.target.closest?.('button,summary,a,[role="button"]'))return;
@@ -3376,23 +3361,7 @@ $('scanStop').onclick=()=>stopScan($('scanStatus').textContent.replace(/^.*?(?=\
 
 
 /* ---------- Openings: learn, practise and quiz (Ruy Lopez, Caro-Kann, Sicilian, King's Indian) ---------- */
-const OPENINGS=[{"id": "ruy", "name": "White: 1.e4 and the Ruy Lopez", "eco": "B01–C99", "side": "w", "level": "Intermediate", "summary": "Your White repertoire. Against 1...e5 you play the Ruy Lopez, and there are short lines for the Sicilian, French, Caro-Kann and Scandinavian.", "ideas": ["1.e4 e5 2.Nf3 Nc6 3.Bb5: pressure the knight that defends e5.", "Do not rush to take on c6. Bxc6 only wins e5 once the e5-pawn has lost its defenders.", "Typical set-up: castle, Re1, c3 and d4, and keep the bishop with Ba4–b3.", "Know the three big Black replies: ...a6 (Morphy), ...Nf6 (Berlin) and ...d6 (Steinitz).", "Against the Sicilian, play 2.c3 and then d4.", "Against the French and Caro-Kann, trade on d5 (the Exchange) and develop quickly.", "Against the Scandinavian, take on d5 and develop with tempo against the queen."], "quiz": [{"q": "After 1.e4 e5 2.Nf3 Nc6 3.Bb5, what is White's bishop really attacking?", "o": ["The e5-pawn directly", "The c6-knight, which defends e5", "The f7-pawn", "The king on e8"], "a": 1, "why": "The bishop does not attack e5 directly. It targets the defender, so if the knight is removed, the e5-pawn can be taken."}, {"q": "In the Morphy line 3...a6 4.Ba4 Nf6 5.O-O, what happens if Black plays 5...Nxe4?", "o": ["Black simply loses a piece", "It is the Open Spanish: Black really takes the pawn and White gets active play with 6.d4", "White wins at once with 6.Qe2", "It is a forced draw"], "a": 1, "why": "The Open Spanish is a fully respectable line. After 6.d4 b5 7.Bb3 d5 Black keeps the pawn, but White gets open lines and rapid development."}, {"q": "Why does 4.Bxc6 dxc6 5.Nxe5 fail in the Exchange Variation's early move order?", "o": ["Qd4 wins the knight back and attacks e4", "Black has a mate on e1", "The knight is trapped on e5", "Black castles and wins the knight"], "a": 0, "why": "Black replies 5...Qd4, forking the knight on e5 and the pawn on e4, so White cannot win a pawn this way."}, {"q": "What is the main point of 9.h3 in the Closed Ruy Lopez?", "o": ["To attack Black's king", "To stop ...Bg4, which would pin the f3-knight", "To prepare Qh5", "To trap a bishop"], "a": 1, "why": "Without h3, ...Bg4 pins the knight on f3 and makes d4 harder. h3 asks the bishop to decide first."}, {"q": "In the Berlin Defence, why do players often trade queens early with 4.O-O Nxe4 5.d4 Nd6 6.Bxc6 dxc6 7.dxe5 Nf5 8.Qxd8+ Kxd8?", "o": ["White wins a pawn", "Black loses castling rights, but the position is solid and drawish", "Black is lost", "White gets a mating attack"], "a": 1, "why": "The 'Berlin Wall': Black's king cannot castle, but the structure is very solid and the bishop pair compensates."}, {"q": "After 3...a6 4.Ba4, what happens if Black plays 4...b5?", "o": ["5.Bb3 and the bishop keeps its diagonal toward f7", "The bishop is trapped and lost", "White must take on c6", "Black wins a pawn"], "a": 0, "why": "The bishop simply goes to b3. Black has weakened the queenside, so the pawn push does not trap anything."}, {"q": "What is the usual job of White's rook on e1?", "o": ["To support e4 and add pressure on the e-file", "To protect the king on g1", "To attack the a-pawn", "To prepare long castling"], "a": 0, "why": "Re1 protects e4, which lets White play d4 and also leaves f1 free for the knight to reroute."}, {"q": "After the Exchange Variation 4.Bxc6 dxc6 5.O-O, why is White happy?", "o": ["White has the better pawn structure: Black's doubled c-pawns and White's healthy kingside majority", "White is a pawn up", "Black cannot castle", "The queens come off by force"], "a": 0, "why": "White has four pawns against three on the kingside, which creates a long-term endgame edge after d4 and the exchanges."}], "lines": [{"name": "Closed Ruy Lopez (Morphy)", "moves": [["e4", "Claims the centre and opens lines for the bishop and queen."], ["e5", "Black claims an equal share of the centre."], ["Nf3", "Develops with an attack on e5."], ["Nc6", "Black defends e5 and develops."], ["Bb5", "The Ruy Lopez: the bishop attacks the knight that defends e5, putting indirect pressure on the pawn."], ["a6", "The Morphy Defence: Black asks the bishop what it wants to do."], ["Ba4", "Keeps the pressure on c6 and keeps the bishop. Taking now (4.Bxc6 dxc6 5.Nxe5) would lose a pawn after 5...Qd4."], ["Nf6", "Black develops and attacks e4."], ["O-O", "The king is safe and the rook is ready for e1. White offers the e4-pawn on purpose."], ["Be7", "Black prepares to castle and covers the kingside. Taking on e4 now is dangerous."], ["Re1", "Defends e4 for good. The threat of Bxc6 followed by Nxe5 is now real."], ["b5", "Black kicks the bishop away from the pressure on c6."], ["Bb3", "The bishop retreats to a diagonal that aims at f7."], ["d6", "Black supports e5, so Bxc6 and Nxe5 does not work, and opens the c8-bishop."], ["c3", "Prepares d4 and gives the bishop a retreat on c2."], ["O-O", "Black castles to safety."], ["h3", "Stops ...Bg4, which would pin the f3-knight before White plays d4."], ["Na5", "Attacks the bishop and aims for c4. This is the Chigorin set-up."], ["Bc2", "The bishop keeps its diagonal and supports e4. Now d4 comes next."], ["c5", "Black hits d4 before White gets it."], ["d4", "White strikes in the centre. This is the main line of the Closed Ruy Lopez."]]}, {"name": "Exchange Variation", "moves": [["e4", "Takes the centre."], ["e5", "Black does the same."], ["Nf3", "Attacks e5."], ["Nc6", "Defends it."], ["Bb5", "Attacks the defender of e5."], ["a6", "The Morphy Defence."], ["Bxc6", "The Exchange Variation: White gives up the bishop pair to ruin Black's pawn structure."], ["dxc6", "Black takes back and gets the bishop pair, but has doubled c-pawns."], ["O-O", "White castles first. 5.Nxe5? is a mistake because of 5...Qd4."], ["Bg4", "Black pins the knight, trying to use the bishop pair actively."], ["h3", "Asks the bishop what it wants to do."], ["h5", "Black keeps the pin. If the bishop trades, Black has given up a good piece."], ["d3", "White supports e4 and prepares Nbd2. The plan is a slow build-up and a kingside pawn majority."], ["Qf6", "The queen adds pressure on f3 and the pin."], ["Nbd2", "Develops and heads for c4 or f1. The plan is to break with g4 or Nc4 when Black's pieces get awkward."]]}, {"name": "Berlin Defence", "moves": [["e4", "Takes the centre."], ["e5", "Black does the same."], ["Nf3", "Attacks e5."], ["Nc6", "Defends it."], ["Bb5", "The Ruy Lopez."], ["Nf6", "The Berlin: Black counterattacks e4 straight away instead of ...a6."], ["O-O", "White castles and offers the e4-pawn. Taking it is the main line."], ["Nxe4", "Black takes the pawn."], ["d4", "Opens the centre and attacks the e5-pawn a second time. This is the modern main move."], ["Nd6", "The knight retreats and attacks the bishop on b5."], ["Bxc6", "White takes first, so the knight cannot take the bishop."], ["dxc6", "Black takes back with the pawn and opens the c8-bishop."], ["dxe5", "White wins the e5-pawn and attacks the d6-knight."], ["Nf5", "The knight escapes to a good square."], ["Qxd8+", "White trades queens. Black must take back with the king, so Black loses the right to castle. This is the 'Berlin endgame': the position is very solid and hard to break down."]]}, {"name": "Steinitz Defence Deferred", "moves": [["e4", "Takes the centre."], ["e5", "Black does the same."], ["Nf3", "Attacks e5."], ["Nc6", "Defends it."], ["Bb5", "The Ruy Lopez."], ["a6", "The Morphy Defence."], ["Ba4", "Keeps the pressure."], ["d6", "Black supports e5 solidly and gives the c8-bishop room. This is the Steinitz Deferred."], ["c3", "Prepares d4 and gives the bishop a retreat on c2."], ["Bd7", "Develops and prepares ...Nge7, a flexible set-up."], ["d4", "White opens the centre."], ["Nge7", "The knight supports the centre and keeps the f-pawn free."], ["Bb3", "The bishop steps back from possible attacks and keeps its diagonal."], ["Ng6", "The knight heads for the kingside."], ["O-O", "White castles and is ready for Re1."], ["Be7", "Black prepares to castle."], ["Re1", "Supports e4 and builds pressure on the centre. White keeps a small but lasting space advantage."]]}, {"name": "Black's side: Open Spanish", "side": "b", "moves": [["e4", "White takes the centre."], ["e5", "Black claims the centre."], ["Nf3", "White attacks e5."], ["Nc6", "Defends it with a developing move."], ["Bb5", "The Ruy Lopez: the bishop attacks the defender of e5."], ["a6", "The Morphy Defence: put the question to the bishop."], ["Ba4", "White keeps the bishop."], ["Nf6", "Develops and attacks e4."], ["O-O", "White castles and leaves e4 hanging."], ["Nxe4", "The Open Spanish: Black grabs the pawn, which is safe because White's tricks do not work."], ["d4", "White opens the centre."], ["b5", "Black chases the bishop away, so that it cannot hit c6 any more."], ["Bb3", "The bishop retreats."], ["d5", "Black blocks the diagonal toward f7 and defends the knight on e4."], ["dxe5", "White takes the e5-pawn."], ["Be6", "Black develops and covers d5, keeping the extra pawn's centre secure."], ["c3", "White supports the centre and prepares to hit with Bc2 and Nd4."], ["Be7", "Black prepares to castle. Black has a healthy position with real counterplay."]]}]}, {"id": "caro", "name": "Caro-Kann Defence", "eco": "B10–B19", "side": "b", "level": "Beginner", "summary": "A very solid answer to 1.e4. Black prepares ...d5 with ...c6 and develops the light-squared bishop before closing the position with ...e6. The structure is healthy and endgames are comfortable for Black.", "ideas": ["Support ...d5 with ...c6, so the c8-bishop stays free.", "Bring the bishop out (usually Bf5 or Bg4) before playing ...e6.", "Against the Advance (3.e5) play ...Bf5 and hit the centre with ...c5.", "Against the Exchange, develop Nc6, Nf6 and Bg4, and meet Qb3 with ...Qd7."], "quiz": [{"q": "Why does Black play 1...c6 in the Caro-Kann?", "o": ["To prepare ...d5 with pawn support, keeping the c8-bishop free", "To attack e4 at once", "To fianchetto the bishop", "To free the c8-bishop for g4"], "a": 0, "why": "The c-pawn supports d5, so after ...d5 the c8-bishop is not blocked by ...e6, which is the main drawback of the French."}, {"q": "After 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4, what is the key move that sets Caro-Kann apart from the French?", "o": ["4...Nf6", "4...Bf5, developing the bishop outside the pawn chain", "4...e6", "4...Qd5"], "a": 1, "why": "4...Bf5 develops the 'bad' bishop before ...e6 shuts it in. That is the whole point of the opening."}, {"q": "In the Classical line 5.Ng3 Bg6 6.h4, what is White threatening?", "o": ["h5, trapping the bishop", "Qh5 with mate", "Nf5", "Bb5+"], "a": 0, "why": "h5 would attack the bishop and leave it little room. Black plays 6...h6 to keep a retreat on h7."}, {"q": "In the Advance Variation 3.e5, what is Black's key reaction?", "o": ["3...Bf5, developing before ...e6, then ...c5 to hit the centre", "3...c5 at once", "3...Nc6", "3...dxe4"], "a": 0, "why": "The bishop must come out before ...e6 blocks it. Later ...c5 attacks the base of the pawn chain on d4."}, {"q": "What is the typical reason to play ...Qb6 against the Advance Variation?", "o": ["To pressure b2 and d4", "To attack the king", "To trap a knight", "To defend e6"], "a": 0, "why": "The queen hits d4 and b2 at the same time, so White often has to spend time defending."}, {"q": "In the Exchange Variation 3.exd5 cxd5 4.c4, what is White's idea?", "o": ["To get a space advantage and a Panov-style attack on d5", "To win a pawn", "To trade queens", "To attack f7"], "a": 0, "why": "4.c4 is the Panov-Botvinnik Attack: White attacks d5 and often gets an isolated-pawn position with active pieces."}, {"q": "Why is Black's structure considered healthy in the Caro-Kann?", "o": ["No pawn weaknesses and a free bishop", "A big pawn centre", "Doubled pawns", "Control of the f-file"], "a": 0, "why": "Black's pawns are compact (c6, d5) and nothing is weak, which makes the endgames comfortable."}], "lines": [{"name": "Classical (4...Bf5)", "moves": [["e4", "White takes the centre."], ["c6", "The Caro-Kann: prepares ...d5 with pawn support and keeps the c8-bishop free."], ["d4", "White builds the centre."], ["d5", "Black challenges e4."], ["Nc3", "Defends e4."], ["dxe4", "Black trades in the centre."], ["Nxe4", "White takes back with a knight."], ["Bf5", "The point of the Caro-Kann: the bishop comes out and attacks the knight, before ...e6."], ["Ng3", "The knight moves and attacks the bishop."], ["Bg6", "The bishop keeps its good diagonal."], ["h4", "Threatens h5, which would trap or trouble the bishop."], ["h6", "Gives the bishop a retreat on h7."], ["Nf3", "Develops."], ["Nd7", "Develops and controls e5, so the white knight cannot jump there."], ["h5", "Gains space and pushes the bishop back."], ["Bh7", "The bishop retreats to a safe diagonal."], ["Bd3", "Offers a bishop trade."], ["Bxd3", "Black takes, getting rid of White's good bishop."], ["Qxd3", "White takes back with the queen."], ["e6", "Black opens the f8-bishop. The position is solid and safe."]]}, {"name": "Advance Variation (3.e5)", "moves": [["e4", "White takes the centre."], ["c6", "The Caro-Kann."], ["d4", "White builds the centre."], ["d5", "Black challenges."], ["e5", "White closes the centre and gains space."], ["Bf5", "The bishop comes out before ...e6 closes it in."], ["Nf3", "White develops."], ["e6", "Black opens the f8-bishop."], ["Be2", "Prepares castling."], ["c5", "Black hits White's centre at d4, the key plan against the Advance."], ["Be3", "White defends d4."], ["cxd4", "Black trades."], ["Nxd4", "White takes back with a knight."], ["Ne7", "Develops. The knight can go to c6 or g6."], ["O-O", "White castles."], ["Nbc6", "Black develops with pressure on d4 and e5."]]}, {"name": "Exchange Variation (3.exd5)", "moves": [["e4", "White takes the centre."], ["c6", "The Caro-Kann."], ["d4", "White builds the centre."], ["d5", "Black challenges."], ["exd5", "White trades in the centre."], ["cxd5", "Black takes back and keeps a healthy pawn structure."], ["Bd3", "White develops and eyes h7."], ["Nc6", "Black develops with pressure on d4."], ["c3", "Supports d4."], ["Nf6", "Develops."], ["Bf4", "Develops the bishop outside the pawn chain."], ["Bg4", "The bishop comes out outside the pawn chain and pins the f3-square. This is the standard way to play the Exchange."], ["Qb3", "White attacks b7 and d5."], ["Qd7", "Defends b7 and d5, and keeps everything solid."], ["Nd2", "White develops the last knight and prepares Ngf3."], ["e6", "Black opens the f8-bishop and supports d5. White has a small edge, but Black's position is solid and has no weaknesses."]]}, {"name": "Panov-Botvinnik Attack", "moves": [["e4", "White takes the centre."], ["c6", "The Caro-Kann."], ["d4", "White builds the centre."], ["d5", "Black challenges."], ["exd5", "White trades in the centre."], ["cxd5", "Black takes back."], ["c4", "The Panov-Botvinnik Attack: White attacks d5 and aims for an active, open position."], ["Nf6", "Develops and attacks c4 and d5 indirectly."], ["Nc3", "Develops and adds pressure on d5."], ["e6", "Supports d5. Black accepts an isolated-pawn-style structure."], ["Nf3", "Develops."], ["Be7", "Prepares castling."], ["cxd5", "White trades to clarify the structure."], ["Nxd5", "Black takes back with the knight, which now sits on a strong central square."]]}, {"name": "Two Knights (2.Nc3 d5 3.Nf3)", "moves": [["e4", "White takes the centre."], ["c6", "The Caro-Kann."], ["Nc3", "White develops without committing the d-pawn."], ["d5", "Black challenges e4 anyway."], ["Nf3", "White keeps it simple."], ["Bg4", "Black develops the bishop before ...e6 and pins the knight."], ["h3", "Asks the bishop what it wants to do."], ["Bxf3", "Black takes, trading the bishop for the knight, since the bishop has done its job."], ["Qxf3", "White recaptures with the queen, which is now active."], ["e6", "Black opens the f8-bishop and supports d5."], ["d3", "Supports e4 and keeps the position solid."], ["Nf6", "Develops."], ["Bd2", "Develops the last minor piece and prepares castling."], ["Nbd7", "Black develops. The position is calm and balanced."]]}]}, {"id": "sicilian", "name": "Sicilian Defence", "eco": "B20–B99", "side": "b", "level": "Intermediate", "summary": "The most popular and best-scoring reply to 1.e4. Black fights for the centre with 1...c5 instead of copying White, so the game is unbalanced from the start. The play is sharp and the opening has plenty of options.", "ideas": ["1...c5 challenges d4 from the flank. After d4 cxd4 Black trades a wing pawn for a central one.", "Black gets a half-open c-file, which is the main source of counterplay.", "Pick one set-up (Najdorf, Dragon, Scheveningen or Sveshnikov) and learn it well.", "Against Anti-Sicilians (2.c3, 2.Nc3, 2.d4 gambits) stay solid, develop quickly and use ...d5 or ...Nc6."], "quiz": [{"q": "What is the main idea of 1...c5?", "o": ["Fight for d4 with a flank pawn, so Black gets an unbalanced position", "Copy White's central pawn", "Prepare a quick kingside attack", "Develop the bishop on c8"], "a": 0, "why": "The c-pawn challenges d4 without copying White's centre. After d4 cxd4 Black has a central pawn against a flank pawn, which gives the position its unbalanced character."}, {"q": "After 1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3, which move defines the Najdorf?", "o": ["5...a6", "5...g6", "5...e6", "5...Nc6"], "a": 0, "why": "5...a6 stops Nb5 and Bb5+ and prepares ...e5 or ...b5. It is the most popular and ambitious Sicilian."}, {"q": "What gives the Dragon its name, and what is its main strength?", "o": ["Black's g7-bishop looks like a dragon's spine and controls the long diagonal", "The pawn structure resembles a dragon", "Black attacks with the queen on d8", "White gets two bishops"], "a": 0, "why": "After ...g6 and ...Bg7, the fianchettoed bishop hits down the long diagonal, and Black also gets the c-file for counterplay."}, {"q": "In the Yugoslav Attack against the Dragon, what is White's main plan?", "o": ["Castle long, then attack the black king on the h-file with h4-h5", "Castle short and play on the queenside", "Trade queens early", "Play for a draw"], "a": 0, "why": "White sets up Be3, f3, Qd2 and O-O-O, then pushes h4-h5 to open the h-file. Black counters on the c-file."}, {"q": "What does the ...d6 and ...e6 wall do in the Scheveningen?", "o": ["It makes a solid structure that covers d5, e5 and f5", "It gives Black an extra pawn", "It prepares a fast kingside attack", "It traps White's bishop"], "a": 0, "why": "The Scheveningen is flexible and solid. Black waits and strikes with ...d5 or ...b5 when the moment is right."}, {"q": "In the Sveshnikov (3...Nc6 and 5...e5), what is the compromise Black accepts?", "o": ["A backward d6-pawn and a weak d5-square, in return for space and active pieces", "A pawn down", "The loss of castling rights", "A bad c8-bishop for the entire game"], "a": 0, "why": "The hole on d5 is real, but Black gets the bishop pair and lots of activity, so the Sveshnikov is very popular at all levels."}, {"q": "Against the Smith-Morra Gambit (2.d4 cxd4 3.c3), what is the safest practical reply?", "o": ["Take both pawns and then develop calmly with ...Nc6, ...d6 and ...e6", "Decline with 3...d3", "Ignore the pawn with 3...e5", "Play ...Qa5 at once"], "a": 0, "why": "After 3...dxc3 4.Nxc3 Black stays solid, completes development and keeps the extra pawns. White's compensation fades if Black is careful."}], "lines": [{"name": "Najdorf Variation (6.Be3)", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian: Black fights for d4 with a flank pawn instead of copying White."], ["Nf3", "Develops and prepares d4."], ["d6", "Prepares ...Nf6 and ...cxd4, and keeps e5 under control."], ["d4", "White opens the centre. This is the point of the Open Sicilian."], ["cxd4", "Black trades the c-pawn for White's d-pawn. Black now has a central d-pawn against White's e-pawn."], ["Nxd4", "White recaptures and has a lead in space and development."], ["Nf6", "Develops and attacks e4."], ["Nc3", "Defends e4 and develops."], ["a6", "The Najdorf: stops Nb5 and Bb5+, and prepares ...e5 and ...b5. It is the most ambitious Sicilian."], ["Be3", "The English Attack set-up: the bishop eyes the d4-knight and prepares f3 and Qd2."], ["e5", "Kicks the knight away and takes space in the centre. The d5-square is weak, but Black accepts it."], ["Nb3", "The knight retreats and keeps an eye on d5 and a5."], ["Be6", "Develops, stops the d5 jump and prepares ...d5."], ["f3", "Supports e4 and prepares Qd2, O-O-O and a pawn storm on the kingside."], ["Be7", "Prepares castling."], ["Qd2", "Develops and links with the Be3, ready to castle long."], ["O-O", "Black castles. The kings are on opposite sides, so both players attack."], ["O-O-O", "White castles long and starts g4 and h4. Black plays ...Nbd7, ...b5 and ...Rc8 for counterplay on the queenside."], ["Nbd7", "Develops the last minor piece and prepares ...b5 and ...Rc8."]]}, {"name": "Dragon Variation (Yugoslav Attack)", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["Nf3", "Develops and prepares d4."], ["d6", "Controls e5 and opens the c8-bishop."], ["d4", "The Open Sicilian."], ["cxd4", "Black trades."], ["Nxd4", "White recaptures."], ["Nf6", "Develops and attacks e4."], ["Nc3", "Defends e4."], ["g6", "The Dragon: the bishop will sit on g7 and look down the long diagonal like a dragon's spine."], ["Be3", "Prepares Qd2 and long castling."], ["Bg7", "The dragon bishop. It hits the d4-knight and the long diagonal."], ["f3", "Supports e4 and stops ...Ng4."], ["O-O", "Black castles. The king is safe behind the g7-bishop for now."], ["Qd2", "The Yugoslav Attack: White will castle long and push h4 and h5 to open the h-file."], ["Nc6", "Hits the d4-knight, which is the only piece that blocks the dragon bishop."], ["Bc4", "Aims at f7 and prepares to meet ...Nxd4 with Bxd4."], ["Bd7", "Develops and prepares ...Rc8."], ["O-O-O", "White castles long. Both sides now race: White attacks on the h-file, Black on the c-file."], ["Rc8", "The rook takes the open c-file and eyes the white king."], ["Bb3", "Moves the bishop out of the way of a rook attack and keeps its diagonal."], ["Ne5", "The knight jumps to the centre and eyes c4 and the white king. The game is sharp and double-edged."]]}, {"name": "Scheveningen Variation", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["Nf3", "Develops and prepares d4."], ["d6", "Controls e5."], ["d4", "The Open Sicilian."], ["cxd4", "Black trades."], ["Nxd4", "White recaptures."], ["Nf6", "Develops and attacks e4."], ["Nc3", "Defends e4."], ["e6", "The Scheveningen: the pawns on d6 and e6 make a small, solid wall that covers d5, e5 and f5."], ["Be2", "A calm developing move. White can castle and then play f4."], ["Be7", "Develops and prepares castling."], ["O-O", "White castles."], ["O-O", "Black castles too. The structure is safe and flexible."], ["f4", "White grabs space on the kingside and takes e5 away from Black's pieces."], ["Nc6", "Hits the d4-knight and develops."], ["Kh1", "Gets the king off the g1-a7 diagonal, so ...Nxe4 and ...Nxd4 ideas lose their sting."], ["Qc7", "Develops and prepares ...Nxd4 and ...b6."], ["a4", "Stops ...b5 and gains space on the queenside."], ["Nxd4", "Black trades a pair of knights to ease the pressure."], ["Qxd4", "White recaptures with the queen, which is now strong in the centre."], ["b6", "Prepares ...Bb7 to hit the long diagonal. Black is solid and has a clear plan."]]}, {"name": "Sveshnikov Variation", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["Nf3", "Develops and prepares d4."], ["Nc6", "Develops and hits d4. This is the start of the Classical or Sveshnikov set-ups."], ["d4", "The Open Sicilian."], ["cxd4", "Black trades."], ["Nxd4", "White recaptures."], ["Nf6", "Develops and attacks e4."], ["Nc3", "Defends e4."], ["e5", "The Sveshnikov: Black kicks the knight, accepts a weak d5-square and a backward d6-pawn, and gets space and active pieces."], ["Ndb5", "The main idea: the knight heads for d6 and the pawn must be defended."], ["d6", "Stops Nd6+ and gives the c8-bishop room."], ["Bg5", "Pins the knight on f6 and prepares Nd5 and Bxf6."], ["a6", "Kicks the b5-knight and forces White to make a decision."], ["Na3", "The knight retreats to a3 and heads for c2 and the d5 outpost."], ["b5", "Gains space and fixes the knight on a3."], ["Nd5", "White uses the hole on d5 as an outpost for the knight."], ["Be7", "Prepares to trade the strong d5-knight."], ["Bxf6", "White takes the f6-knight, so the d5-knight cannot be traded off by ...Nxd5."], ["Bxf6", "Black takes back and gets the bishop pair."], ["c3", "Gives the knight a retreat on c2 and supports d4."], ["O-O", "Black castles with active pieces and the bishop pair."], ["Nc2", "The knight heads for e3 and covers b4."], ["Bg5", "The bishop is active and takes control of the d8-h4 diagonal. Black has good counterplay."]]}, {"name": "Alapin Variation (2.c3)", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["c3", "The Alapin: White prepares d4 with a pawn chain and avoids the sharp Open Sicilian."], ["d5", "The most direct answer: Black fights for the centre straight away."], ["exd5", "White takes the pawn."], ["Qxd5", "Black recaptures. The queen is exposed, but nothing attacks it yet."], ["d4", "White gets the centre and gains time on the queen."], ["Nf6", "Develops and adds pressure on the centre."], ["Nf3", "Develops and protects d4."], ["Bg4", "Pins the knight and keeps the bishop outside the pawn chain."], ["Be2", "Unpins the knight and prepares castling."], ["e6", "Supports the queen and opens the f8-bishop."], ["h3", "Asks the bishop what it wants to do."], ["Bh5", "Keeps the pin. If the bishop takes, White's bishop pair is a big plus."], ["O-O", "White castles."], ["Nc6", "Hits d4 and adds pressure to the centre."], ["Be3", "Supports d4 and develops."], ["cxd4", "Black clears the centre."], ["cxd4", "White takes back and has a classical centre."], ["Bb4", "Pins the c3-square and looks for ...Nxd4 and ...Bxf3 tricks. Black is fully active."]]}, {"name": "Closed Sicilian", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["Nc3", "The Closed Sicilian: White avoids d4 and plans g3, Bg2 and f4 for a kingside attack."], ["Nc6", "Develops and controls d4 and b4."], ["g3", "Prepares to fianchetto the bishop."], ["g6", "Black copies the plan and prepares to fianchetto too."], ["Bg2", "The bishop aims at c6 and b7."], ["Bg7", "The bishop eyes the long diagonal and the c3-knight."], ["d3", "Supports e4 and gives the c1-bishop a path to e3."], ["d6", "Controls e5 and opens the c8-bishop."], ["f4", "White grabs space and prepares Nf3 and a king-side attack."], ["e6", "Black covers d5 and prepares ...Nge7."], ["Nf3", "White develops the last knight."], ["Nge7", "Develops and keeps ...f5 and ...d5 in reserve."], ["O-O", "White castles."], ["O-O", "Black castles too. Black will play ...b6, ...Bb7 and ...Rb8 and attack the queenside, while White plays on the kingside."]]}, {"name": "Smith-Morra Gambit (2.d4)", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["d4", "White offers a pawn for fast development. This is the Morra Gambit."], ["cxd4", "Black takes the pawn. Taking it is the soundest answer."], ["c3", "The Smith-Morra: White offers a second pawn to open the c-file and the lines for the bishops."], ["dxc3", "Black takes the second pawn and is two pawns up for the moment."], ["Nxc3", "White recaptures and has a lead in development and an open c-file."], ["Nc6", "Develops and keeps control of d4 and e5."], ["Nf3", "Develops and prepares Bc4."], ["d6", "A solid reply that opens the c8-bishop and covers e5."], ["Bc4", "Aims at f7 and prepares castling."], ["e6", "Shuts the bishop out of the diagonal and prepares ...a6 and ...Nf6."], ["O-O", "White castles."], ["Nf6", "Develops and attacks e4."], ["Qe2", "Defends e4 and prepares Rd1 and Rc1."], ["Be7", "Prepares castling. Black keeps an extra pawn and a solid position."], ["Rd1", "The rook takes the open file and eyes the queen on d8."], ["e5", "Takes the centre and cuts the c4-bishop's diagonal. Black has a healthy extra pawn and a solid position."]]}]}, {"id": "kid", "name": "King's Indian Defence", "eco": "E60–E99", "side": "b", "level": "Intermediate", "summary": "A fighting reply to 1.d4. Black lets White take the centre, then attacks it with the g7-bishop and the ...e5 or ...c5 breaks. The play is sharp, with a kingside attack for Black and a queenside plan for White.", "ideas": ["Set up with ...Nf6, ...g6, ...Bg7, ...d6 and ...O-O, then strike with ...e5.", "Let White build a big centre. Your plan is to undermine it, not to copy it.", "When White closes the centre with d5, attack on the kingside with ...f5 and ...g5.", "Know the main set-ups: Classical, Sämisch (f3), Averbakh (Bg5), Fianchetto (g3) and the Four Pawns Attack (f4)."], "quiz": [{"q": "What is the main strategic idea of the King's Indian Defence?", "o": ["Black lets White build a big centre, then attacks it with pieces and the ...e5 or ...c5 pawn breaks", "Black takes the centre with pawns at once", "Black trades queens early for a safe endgame", "Black plays on the queenside from the start"], "a": 0, "why": "Black allows White a broad pawn centre and then hits it with ...e5 or ...c5, using the fianchettoed bishop on g7 as a main weapon."}, {"q": "What does the bishop on g7 do in the King's Indian?", "o": ["It guards the queenside", "It looks down the long diagonal and becomes powerful when the centre opens", "It prepares to castle long", "It attacks the h2-pawn"], "a": 1, "why": "The g7-bishop is the heart of Black's position. It presses on d4 and the whole long diagonal toward a1."}, {"q": "In the Classical main line, what happens after 7.O-O Nc6 8.d5 Ne7?", "o": ["Black loses a piece", "The centre closes, White plays on the queenside and Black attacks on the kingside", "The queens come off by force", "Black is forced to castle long"], "a": 1, "why": "With the centre closed, both sides attack on opposite wings: White with c5 and queenside pawns, Black with ...f5, ...f4 and ...g5."}, {"q": "Which Black pawn move is the key kingside break in the Mar del Plata main line?", "o": ["...h5", "...f5", "...b5", "...a5"], "a": 1, "why": "...f5 opens the f-file, supports the pawn storm with ...f4 and ...g5, and starts the attack against White's king."}, {"q": "What is the idea of the Sämisch Variation, 5.f3?", "o": ["To fianchetto the king's bishop", "To support e4 for good and prepare Be3, Qd2 and long castling", "To trade the dark-squared bishops", "To open the f-file at once"], "a": 1, "why": "f3 reinforces the e4-pawn and sets up a setup that is also good for a kingside attack with g4 and h4."}, {"q": "What is a typical queenside plan for Black against the Sämisch?", "o": ["...a6, ...Rb8 and ...b5", "...h6 and ...g5", "...Qd7 and ...Bh3", "...Nh5 and ...f5 only"], "a": 0, "why": "Black uses the queenside to counter White's kingside attack. ...a6, ...Rb8 and ...b5 is the standard plan, often combined with ...e5."}, {"q": "What does 6.Bg5 do in the Averbakh Variation?", "o": ["It attacks the black queen", "It pins the knight on f6 and prepares to control e7 and d8", "It prepares a pawn sacrifice on e5", "It trades dark-squared bishops at once"], "a": 1, "why": "The bishop pins the f6-knight and puts extra pressure on the centre, so Black usually answers with ...c5 or ...h6."}], "lines": [{"name": "Classical Main Line (Mar del Plata)", "moves": [["d4", "White takes the centre with a pawn and opens lines for the queen and bishop."], ["Nf6", "Black develops and controls e4 without committing a pawn to the centre yet."], ["c4", "White grabs more space and attacks d5."], ["g6", "The King's Indian set-up begins: the bishop will go to g7 and aim at the centre from a distance."], ["Nc3", "White develops and adds control of e4."], ["Bg7", "The King's Indian bishop. It looks down the long diagonal and will become very strong once the centre opens or Black breaks with ...e5."], ["e4", "White builds a big pawn centre, which is exactly what Black wants to attack later."], ["d6", "Black supports a future ...e5, opens the c8-bishop and keeps a solid pawn on d6."], ["Nf3", "White develops and guards the centre."], ["O-O", "Black castles. The king is safe behind the g7-bishop and the pawns on f7, g6 and h7."], ["Be2", "The Classical set-up: simple development, castling next."], ["e5", "Black strikes at the centre. This is the central idea of the whole opening."], ["O-O", "White castles."], ["Nc6", "Black piles up pressure on d4 and invites White to decide what to do with the centre."], ["d5", "White gains space and kicks the knight. The centre is now closed, so the game becomes a race on opposite wings."], ["Ne7", "The knight steps back and heads for g6 or the kingside. Black prepares ...f5."], ["Ne1", "White opens the way for the f-pawn and heads for d3 to support the queenside break c5."], ["Nd7", "Clears the f6-square so the f-pawn can advance, and keeps an eye on e5 and c5."], ["Be3", "White prepares Qd2 and a queenside pawn expansion."], ["f5", "The key King's Indian break: Black starts the attack on the kingside."], ["f3", "White supports e4 and holds the centre."], ["f4", "Black gains space on the kingside and shuts the bishop on e3 out of the game."], ["Bf2", "The bishop retreats. White will play on the queenside with c5 and Nd3."], ["g5", "Black's pawn storm rolls on. Black plans ...Ng6, ...Rf6 and ...Rg6 and aims at the white king."]]}, {"name": "Sämisch Variation (5.f3)", "moves": [["d4", "White takes the centre with a pawn and opens lines for the queen and bishop."], ["Nf6", "Black develops and controls e4 without committing a pawn to the centre yet."], ["c4", "White grabs more space and attacks d5."], ["g6", "The King's Indian set-up begins: the bishop will go to g7 and aim at the centre from a distance."], ["Nc3", "White develops and adds control of e4."], ["Bg7", "The King's Indian bishop. It looks down the long diagonal and will become very strong once the centre opens or Black breaks with ...e5."], ["e4", "White builds a big pawn centre, which is exactly what Black wants to attack later."], ["d6", "Black supports a future ...e5, opens the c8-bishop and keeps a solid pawn on d6."], ["f3", "The Sämisch: White supports e4 for good and prepares to develop the bishop on e3 and castle long."], ["O-O", "Black castles. Black will strike in the centre or on the queenside."], ["Be3", "White prepares Qd2 and long castling, aiming for a kingside pawn storm."], ["Nc6", "Hits d4 right away, before White gets comfortable."], ["Nge2", "Develops the knight and keeps the f-pawn free to support e4."], ["a6", "Prepares ...Rb8 and ...b5, a plan that attacks the queenside."], ["Qd2", "The queen connects the pieces and prepares O-O-O."], ["Rb8", "The rook supports ...b5, the main counterattack on the queenside."], ["Nc1", "The knight reroutes to d3 to support c5 and stop ...b5."], ["e5", "Black hits the centre. Now ...exd4 or ...Nxd4 changes the structure."], ["d5", "White closes the centre and gains space."], ["Ne7", "The knight heads for d7 or c8 and Black prepares ...c6 or ...Nd7. Both sides have clear plans."]]}, {"name": "Fianchetto Variation (g3)", "moves": [["d4", "White takes the centre."], ["Nf6", "Black develops."], ["c4", "White gains space."], ["g6", "The King's Indian set-up."], ["Nf3", "White develops first and keeps the e-pawn back."], ["Bg7", "The King's Indian bishop. It looks down the long diagonal and will become very strong once the centre opens or Black breaks with ...e5."], ["g3", "White copies the plan and fianchettoes too. The play is calmer and more strategic."], ["O-O", "Black castles."], ["Bg2", "The bishop aims at the queenside and supports the centre."], ["d6", "Black supports ...e5 and opens the c8-bishop."], ["O-O", "White castles."], ["Nbd7", "The knight supports ...e5 and keeps the c8-bishop free."], ["Nc3", "White develops the knight and puts pressure on d5 and e4."], ["e5", "Black stakes a claim in the centre, the central idea again."], ["e4", "White takes space and stops ...e4. Black has a few good ways to react."], ["c6", "Solid. It supports ...Qb6 and ...d5 later and keeps the position flexible."], ["h3", "A useful waiting move that stops ...Ng4 and prepares Be3."], ["Qb6", "The queen puts pressure on d4 and b2, and Black has an easy game."]]}, {"name": "Averbakh Variation (5.Be2 and 6.Bg5)", "moves": [["d4", "White takes the centre with a pawn and opens lines for the queen and bishop."], ["Nf6", "Black develops and controls e4 without committing a pawn to the centre yet."], ["c4", "White grabs more space and attacks d5."], ["g6", "The King's Indian set-up begins: the bishop will go to g7 and aim at the centre from a distance."], ["Nc3", "White develops and adds control of e4."], ["Bg7", "The King's Indian bishop. It looks down the long diagonal and will become very strong once the centre opens or Black breaks with ...e5."], ["e4", "White builds a big pawn centre, which is exactly what Black wants to attack later."], ["d6", "Black supports a future ...e5, opens the c8-bishop and keeps a solid pawn on d6."], ["Be2", "A calm developing move. White intends Bg5 and castling."], ["O-O", "Black castles."], ["Bg5", "The Averbakh: White pins the knight on f6 and takes control of d8-h4 and the e7-square."], ["c5", "Black attacks d4 and gives the opponent a choice: close the centre or take on c5."], ["d5", "White closes the centre and gains space."], ["e6", "Black opens the centre and fights against the d5-pawn."], ["Qd2", "White protects the bishop on g5 and prepares to castle long."], ["exd5", "Black trades pawns and opens the e-file."], ["exd5", "White takes back. The structure is now a Benoni-style one with a pawn on d5."], ["Re8", "The rook takes the open file and hits the e2-bishop."], ["Nf3", "White develops and is ready to castle."], ["Bg4", "Black develops the last bishop with active play and pins the f3-knight. Black has a healthy position."]]}, {"name": "Four Pawns Attack (5.f4)", "moves": [["d4", "White takes the centre with a pawn and opens lines for the queen and bishop."], ["Nf6", "Black develops and controls e4 without committing a pawn to the centre yet."], ["c4", "White grabs more space and attacks d5."], ["g6", "The King's Indian set-up begins: the bishop will go to g7 and aim at the centre from a distance."], ["Nc3", "White develops and adds control of e4."], ["Bg7", "The King's Indian bishop. It looks down the long diagonal and will become very strong once the centre opens or Black breaks with ...e5."], ["e4", "White builds a big pawn centre, which is exactly what Black wants to attack later."], ["d6", "Black supports a future ...e5, opens the c8-bishop and keeps a solid pawn on d6."], ["f4", "The Four Pawns Attack: White builds an enormous centre with pawns on c4, d4, e4 and f4."], ["O-O", "Black castles, as always. The big centre can become a target."], ["Nf3", "White develops and watches e5."], ["c5", "Black strikes at the base of the centre. This is the principled reply."], ["d5", "White gains space and avoids ...cxd4."], ["e6", "Black attacks d5 and opens the e-file and the f8-diagonal."], ["Be2", "White develops and prepares to castle."], ["exd5", "Black trades and opens lines."], ["cxd5", "White recaptures. Now the pawn on e4 looks strong but is also a target."], ["Re8", "The rook attacks e4 at once. Black has strong counterplay against White's big centre."]]}]}];
-/* Sicilian lines added later go at the end: saved progress is stored by line number */
-OPENINGS.find(o=>o.id==='sicilian').lines.push(...[{"name":"Accelerated Dragon (7.Bc4)","moves":[["e4","White takes the centre."],["c5","The Sicilian: Black fights for d4 from the side."],["Nf3","Develops and prepares d4."],["Nc6","Develops and controls d4."],["d4","White opens the centre."],["cxd4","Trade your flank pawn for a central one."],["Nxd4","White recaptures."],["g6","The Accelerated Dragon: fianchetto at once, before playing ...d6, so ...d5 can come in one move."],["Nc3","Defends e4."],["Bg7","The bishop takes the long diagonal and hits d4."],["Be3","Supports the d4-knight."],["Nf6","Develops and attacks e4."],["Bc4","Aims at f7 and tries to stop ...d5."],["O-O","Get the king safe."],["Bb3","Steps back so ...Qa5 or ...Nxe4 tricks do not hit the bishop."],["d6","Now ...d6, keeping White's e5 push under control."],["f3","Protects e4 and stops ...Ng4."],["Bd7","Finishes developing and frees c8 for a rook."],["Qd2","White prepares to castle queenside and attack."],["Nxd4","Swap knights to open the way for your queenside pawns."],["Bxd4","White recaptures."],["b5","Start the queenside attack before White's kingside attack arrives."]]},{"name":"Accelerated Dragon vs Maroczy Bind","moves":[["e4","White takes the centre."],["c5","The Sicilian: Black fights for d4 from the side."],["Nf3","Develops and prepares d4."],["Nc6","Develops and controls d4."],["d4","White opens the centre."],["cxd4","Trade your flank pawn for a central one."],["Nxd4","White recaptures."],["g6","The Accelerated Dragon: fianchetto at once, before playing ...d6, so ...d5 can come in one move."],["c4","The Maroczy Bind: two pawns clamp d5. This is White's most solid try."],["Nf6","Attack e4 first."],["Nc3","Defends e4."],["d6","Stops e5 and opens the c8-bishop."],["Be2","Quiet development."],["Nxd4","With less space, trading pieces helps you."],["Qxd4","White recaptures."],["Bg7","Now the bishop hits the queen's diagonal."],["Be3","Develops and shields the queen."],["O-O","Get the king safe."],["Qd2","The queen leaves the diagonal."],["Be6","Develops and pressures c4."],["Rc1","Defends the c4 area."],["Qa5","The queen joins the queenside pressure."],["f3","Holds e4."],["Rfc8","Put a rook on the half-open c-file and prepare ...a6 and ...b5."]]}]);
-/* White's replies when Black does not play 1...e5 (added after the Ruy Lopez lines, for the same reason) */
-OPENINGS.find(o=>o.id==='ruy').lines.push(...[{"name": "vs Sicilian: 2.c3 d5", "moves": [["e4", "Takes the centre and opens lines for your queen and bishop."], ["c5", "The Sicilian: Black fights for d4 from the side."], ["c3", "The Alapin: you prepare d4, so you can recapture with a pawn."], ["d5", "Black hits e4 at once."], ["exd5", "Take it."], ["Qxd5", "The queen recaptures. Your c3-pawn means Nc3 cannot chase it yet."], ["d4", "Claim the centre."], ["Nf6", "Develops."], ["Nf3", "Develop and support d4."], ["e6", "Opens the dark-squared bishop."], ["Be2", "Develop and get ready to castle."], ["Nc6", "Puts pressure on d4."], ["O-O", "King safe."], ["cxd4", "Black trades in the centre."], ["cxd4", "Recapture with the pawn and keep a strong centre."], ["Be7", "Black gets ready to castle."], ["Nc3", "Now the knight can develop with a gain of time on the queen."], ["Qd6", "The queen steps back."]]}, {"name": "vs Sicilian: 2.c3 Nc6", "moves": [["e4", "Takes the centre and opens lines for your queen and bishop."], ["c5", "The Sicilian."], ["c3", "The Alapin again: prepare d4."], ["Nc6", "Black develops."], ["d4", "Build the pawn centre."], ["cxd4", "Black trades."], ["cxd4", "Now you have two pawns in the centre."], ["d5", "Black strikes back."], ["exd5", "Take."], ["Qxd5", "The queen recaptures."], ["Nf3", "Develop and defend d4."], ["Bg4", "Pins your knight."], ["Be2", "Break the pin and prepare to castle."], ["e6", "Black develops."], ["Nc3", "Develop with a gain of time on the queen."], ["Qa5", "The queen retreats."], ["O-O", "King safe, and you are ready for d5 or h3."]]}, {"name": "vs French: Exchange", "moves": [["e4", "Takes the centre and opens lines for your queen and bishop."], ["e6", "The French: Black prepares ...d5."], ["d4", "Take the whole centre."], ["d5", "Black challenges e4."], ["exd5", "The Exchange: simple and safe, with open lines for your pieces."], ["exd5", "Black recaptures."], ["Nf3", "Develop."], ["Nf6", "Black develops."], ["Bd3", "The bishop aims at h7."], ["Bd6", "Black copies."], ["O-O", "Castle early."], ["O-O", "Black castles too."], ["Bg5", "Pin the knight that guards d5."], ["Bg4", "Black pins you back."], ["Nbd2", "Develop without allowing doubled pawns."], ["Nbd7", "Black unpins."], ["c3", "Support d4. Next: Qc2 and Re1."]]}, {"name": "vs Caro-Kann: Exchange", "moves": [["e4", "Takes the centre and opens lines for your queen and bishop."], ["c6", "The Caro-Kann: Black prepares ...d5."], ["d4", "Take the whole centre."], ["d5", "Black challenges e4."], ["exd5", "The Exchange: an easy setup to remember."], ["cxd5", "Black recaptures."], ["Bd3", "Stop ...Bf5 from coming out freely."], ["Nc6", "Black develops."], ["c3", "Support d4."], ["Nf6", "Black develops."], ["Bf4", "Get the bishop out before playing Nd2."], ["Bg4", "Attacks your queen."], ["Qb3", "Step aside and hit b7 and d5."], ["Qd7", "Defends b7."], ["Nd2", "Develop. The other knight comes to f3 next."], ["e6", "Black supports d5."], ["Ngf3", "Develop and get ready to castle."]]}, {"name": "vs Scandinavian: 2...Qxd5", "moves": [["e4", "Takes the centre and opens lines for your queen and bishop."], ["d5", "The Scandinavian: Black attacks e4 at once."], ["exd5", "Take it."], ["Qxd5", "The queen comes out early."], ["Nc3", "Develop and attack the queen."], ["Qa5", "The most common retreat."], ["d4", "Take the centre."], ["Nf6", "Develops."], ["Nf3", "Develop."], ["c6", "Gives the queen a way back."], ["Bc4", "Aim at f7."], ["Bf5", "Black develops."], ["Bd2", "Now any knight move from c3 uncovers an attack on the queen."], ["e6", "Black opens the dark-squared bishop."], ["Qe2", "Get ready to castle long."], ["Bb4", "Pins your knight."], ["O-O-O", "King to safety, rook to the open side of the centre."]]}, {"name": "vs Scandinavian: 2...Nf6", "moves": [["e4", "Takes the centre and opens lines for your queen and bishop."], ["d5", "The Scandinavian."], ["exd5", "Take it."], ["Nf6", "Black wins the pawn back with the knight, not the queen."], ["d4", "Do not cling to the pawn. Take the centre."], ["Nxd5", "Black recaptures."], ["Nf3", "Develop."], ["Bg4", "Pins your knight."], ["Be2", "Break the pin."], ["e6", "Black develops."], ["O-O", "King safe."], ["Be7", "Black gets ready to castle."], ["c4", "Kick the knight and gain space."], ["Nb6", "The knight retreats."], ["Nc3", "Develop. You have more space."]]}]);
-/* how soon each line is worth learning, in the same order as the lines: 1 = ~800, 2 = ~1200, 3 = 1600+ */
-const OB_TIER={ruy:[2,1,1,2,3,1,1,1,1,1,1],caro:[1,1,1,3,2],sicilian:[3,2,3,3,1,1,1,1,2],kid:[1,2,1,3,1]};
-const OB_TAG={1:'800',2:'1200',3:'1600+'};
-const obTier=(op,li)=>OB_TIER[op.id]?.[li]||2;
-function obLevel(){try{return +localStorage.getItem('chessOpeningLevel')||1}catch{return 1}}
-/* line numbers to show at your level, easiest first */
-function obVisible(op){
-  const max=obLevel();
-  return op.lines.map((_,i)=>i).filter(i=>obTier(op,i)<=max)
-    .sort((a,b)=>obTier(op,a)-obTier(op,b));
-}
-
+const OPENINGS=[{"id": "ruy", "name": "Ruy Lopez (Spanish)", "eco": "C60–C99", "side": "w", "level": "Intermediate", "summary": "White attacks the knight that defends e5. It is a slow, strategic opening that has been a top-level favourite for 150 years, and the plans are easy to learn.", "ideas": ["1.e4 e5 2.Nf3 Nc6 3.Bb5: pressure the knight that defends e5.", "Do not rush to take on c6. Bxc6 only wins e5 once the e5-pawn has lost its defenders.", "Typical set-up: castle, Re1, c3 and d4, and keep the bishop with Ba4–b3.", "Know the three big Black replies: ...a6 (Morphy), ...Nf6 (Berlin) and ...d6 (Steinitz)."], "quiz": [{"q": "After 1.e4 e5 2.Nf3 Nc6 3.Bb5, what is White's bishop really attacking?", "o": ["The e5-pawn directly", "The c6-knight, which defends e5", "The f7-pawn", "The king on e8"], "a": 1, "why": "The bishop does not attack e5 directly. It targets the defender, so if the knight is removed, the e5-pawn can be taken."}, {"q": "In the Morphy line 3...a6 4.Ba4 Nf6 5.O-O, what happens if Black plays 5...Nxe4?", "o": ["Black simply loses a piece", "It is the Open Spanish: Black really takes the pawn and White gets active play with 6.d4", "White wins at once with 6.Qe2", "It is a forced draw"], "a": 1, "why": "The Open Spanish is a fully respectable line. After 6.d4 b5 7.Bb3 d5 Black keeps the pawn, but White gets open lines and rapid development."}, {"q": "Why does 4.Bxc6 dxc6 5.Nxe5 fail in the Exchange Variation's early move order?", "o": ["Qd4 wins the knight back and attacks e4", "Black has a mate on e1", "The knight is trapped on e5", "Black castles and wins the knight"], "a": 0, "why": "Black replies 5...Qd4, forking the knight on e5 and the pawn on e4, so White cannot win a pawn this way."}, {"q": "What is the main point of 9.h3 in the Closed Ruy Lopez?", "o": ["To attack Black's king", "To stop ...Bg4, which would pin the f3-knight", "To prepare Qh5", "To trap a bishop"], "a": 1, "why": "Without h3, ...Bg4 pins the knight on f3 and makes d4 harder. h3 asks the bishop to decide first."}, {"q": "In the Berlin Defence, why do players often trade queens early with 4.O-O Nxe4 5.d4 Nd6 6.Bxc6 dxc6 7.dxe5 Nf5 8.Qxd8+ Kxd8?", "o": ["White wins a pawn", "Black loses castling rights, but the position is solid and drawish", "Black is lost", "White gets a mating attack"], "a": 1, "why": "The 'Berlin Wall': Black's king cannot castle, but the structure is very solid and the bishop pair compensates."}, {"q": "After 3...a6 4.Ba4, what happens if Black plays 4...b5?", "o": ["5.Bb3 and the bishop keeps its diagonal toward f7", "The bishop is trapped and lost", "White must take on c6", "Black wins a pawn"], "a": 0, "why": "The bishop simply goes to b3. Black has weakened the queenside, so the pawn push does not trap anything."}, {"q": "What is the usual job of White's rook on e1?", "o": ["To support e4 and add pressure on the e-file", "To protect the king on g1", "To attack the a-pawn", "To prepare long castling"], "a": 0, "why": "Re1 protects e4, which lets White play d4 and also leaves f1 free for the knight to reroute."}, {"q": "After the Exchange Variation 4.Bxc6 dxc6 5.O-O, why is White happy?", "o": ["White has the better pawn structure: Black's doubled c-pawns and White's healthy kingside majority", "White is a pawn up", "Black cannot castle", "The queens come off by force"], "a": 0, "why": "White has four pawns against three on the kingside, which creates a long-term endgame edge after d4 and the exchanges."}], "lines": [{"name": "Closed Ruy Lopez (Morphy)", "moves": [["e4", "Claims the centre and opens lines for the bishop and queen."], ["e5", "Black claims an equal share of the centre."], ["Nf3", "Develops with an attack on e5."], ["Nc6", "Black defends e5 and develops."], ["Bb5", "The Ruy Lopez: the bishop attacks the knight that defends e5, putting indirect pressure on the pawn."], ["a6", "The Morphy Defence: Black asks the bishop what it wants to do."], ["Ba4", "Keeps the pressure on c6 and keeps the bishop. Taking now (4.Bxc6 dxc6 5.Nxe5) would lose a pawn after 5...Qd4."], ["Nf6", "Black develops and attacks e4."], ["O-O", "The king is safe and the rook is ready for e1. White offers the e4-pawn on purpose."], ["Be7", "Black prepares to castle and covers the kingside. Taking on e4 now is dangerous."], ["Re1", "Defends e4 for good. The threat of Bxc6 followed by Nxe5 is now real."], ["b5", "Black kicks the bishop away from the pressure on c6."], ["Bb3", "The bishop retreats to a diagonal that aims at f7."], ["d6", "Black supports e5, so Bxc6 and Nxe5 does not work, and opens the c8-bishop."], ["c3", "Prepares d4 and gives the bishop a retreat on c2."], ["O-O", "Black castles to safety."], ["h3", "Stops ...Bg4, which would pin the f3-knight before White plays d4."], ["Na5", "Attacks the bishop and aims for c4. This is the Chigorin set-up."], ["Bc2", "The bishop keeps its diagonal and supports e4. Now d4 comes next."], ["c5", "Black hits d4 before White gets it."], ["d4", "White strikes in the centre. This is the main line of the Closed Ruy Lopez."]]}, {"name": "Exchange Variation", "moves": [["e4", "Takes the centre."], ["e5", "Black does the same."], ["Nf3", "Attacks e5."], ["Nc6", "Defends it."], ["Bb5", "Attacks the defender of e5."], ["a6", "The Morphy Defence."], ["Bxc6", "The Exchange Variation: White gives up the bishop pair to ruin Black's pawn structure."], ["dxc6", "Black takes back and gets the bishop pair, but has doubled c-pawns."], ["O-O", "White castles first. 5.Nxe5? is a mistake because of 5...Qd4."], ["Bg4", "Black pins the knight, trying to use the bishop pair actively."], ["h3", "Asks the bishop what it wants to do."], ["h5", "Black keeps the pin. If the bishop trades, Black has given up a good piece."], ["d3", "White supports e4 and prepares Nbd2. The plan is a slow build-up and a kingside pawn majority."], ["Qf6", "The queen adds pressure on f3 and the pin."], ["Nbd2", "Develops and heads for c4 or f1. The plan is to break with g4 or Nc4 when Black's pieces get awkward."]]}, {"name": "Berlin Defence", "moves": [["e4", "Takes the centre."], ["e5", "Black does the same."], ["Nf3", "Attacks e5."], ["Nc6", "Defends it."], ["Bb5", "The Ruy Lopez."], ["Nf6", "The Berlin: Black counterattacks e4 straight away instead of ...a6."], ["O-O", "White castles and offers the e4-pawn. Taking it is the main line."], ["Nxe4", "Black takes the pawn."], ["d4", "Opens the centre and attacks the e5-pawn a second time. This is the modern main move."], ["Nd6", "The knight retreats and attacks the bishop on b5."], ["Bxc6", "White takes first, so the knight cannot take the bishop."], ["dxc6", "Black takes back with the pawn and opens the c8-bishop."], ["dxe5", "White wins the e5-pawn and attacks the d6-knight."], ["Nf5", "The knight escapes to a good square."], ["Qxd8+", "White trades queens. Black must take back with the king, so Black loses the right to castle. This is the 'Berlin endgame': the position is very solid and hard to break down."]]}, {"name": "Steinitz Defence Deferred", "moves": [["e4", "Takes the centre."], ["e5", "Black does the same."], ["Nf3", "Attacks e5."], ["Nc6", "Defends it."], ["Bb5", "The Ruy Lopez."], ["a6", "The Morphy Defence."], ["Ba4", "Keeps the pressure."], ["d6", "Black supports e5 solidly and gives the c8-bishop room. This is the Steinitz Deferred."], ["c3", "Prepares d4 and gives the bishop a retreat on c2."], ["Bd7", "Develops and prepares ...Nge7, a flexible set-up."], ["d4", "White opens the centre."], ["Nge7", "The knight supports the centre and keeps the f-pawn free."], ["Bb3", "The bishop steps back from possible attacks and keeps its diagonal."], ["Ng6", "The knight heads for the kingside."], ["O-O", "White castles and is ready for Re1."], ["Be7", "Black prepares to castle."], ["Re1", "Supports e4 and builds pressure on the centre. White keeps a small but lasting space advantage."]]}, {"name": "Black's side: Open Spanish", "side": "b", "moves": [["e4", "White takes the centre."], ["e5", "Black claims the centre."], ["Nf3", "White attacks e5."], ["Nc6", "Defends it with a developing move."], ["Bb5", "The Ruy Lopez: the bishop attacks the defender of e5."], ["a6", "The Morphy Defence: put the question to the bishop."], ["Ba4", "White keeps the bishop."], ["Nf6", "Develops and attacks e4."], ["O-O", "White castles and leaves e4 hanging."], ["Nxe4", "The Open Spanish: Black grabs the pawn, which is safe because White's tricks do not work."], ["d4", "White opens the centre."], ["b5", "Black chases the bishop away, so that it cannot hit c6 any more."], ["Bb3", "The bishop retreats."], ["d5", "Black blocks the diagonal toward f7 and defends the knight on e4."], ["dxe5", "White takes the e5-pawn."], ["Be6", "Black develops and covers d5, keeping the extra pawn's centre secure."], ["c3", "White supports the centre and prepares to hit with Bc2 and Nd4."], ["Be7", "Black prepares to castle. Black has a healthy position with real counterplay."]]}]}, {"id": "caro", "name": "Caro-Kann Defence", "eco": "B10–B19", "side": "b", "level": "Beginner", "summary": "A very solid answer to 1.e4. Black prepares ...d5 with ...c6 and develops the light-squared bishop before closing the position with ...e6. The structure is healthy and endgames are comfortable for Black.", "ideas": ["Support ...d5 with ...c6, so the c8-bishop stays free.", "Bring the bishop out (usually Bf5 or Bg4) before playing ...e6.", "Against the Advance (3.e5) play ...Bf5 and hit the centre with ...c5.", "Against the Exchange, develop Nc6, Nf6 and Bg4, and meet Qb3 with ...Qd7."], "quiz": [{"q": "Why does Black play 1...c6 in the Caro-Kann?", "o": ["To prepare ...d5 with pawn support, keeping the c8-bishop free", "To attack e4 at once", "To fianchetto the bishop", "To free the c8-bishop for g4"], "a": 0, "why": "The c-pawn supports d5, so after ...d5 the c8-bishop is not blocked by ...e6, which is the main drawback of the French."}, {"q": "After 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4, what is the key move that sets Caro-Kann apart from the French?", "o": ["4...Nf6", "4...Bf5, developing the bishop outside the pawn chain", "4...e6", "4...Qd5"], "a": 1, "why": "4...Bf5 develops the 'bad' bishop before ...e6 shuts it in. That is the whole point of the opening."}, {"q": "In the Classical line 5.Ng3 Bg6 6.h4, what is White threatening?", "o": ["h5, trapping the bishop", "Qh5 with mate", "Nf5", "Bb5+"], "a": 0, "why": "h5 would attack the bishop and leave it little room. Black plays 6...h6 to keep a retreat on h7."}, {"q": "In the Advance Variation 3.e5, what is Black's key reaction?", "o": ["3...Bf5, developing before ...e6, then ...c5 to hit the centre", "3...c5 at once", "3...Nc6", "3...dxe4"], "a": 0, "why": "The bishop must come out before ...e6 blocks it. Later ...c5 attacks the base of the pawn chain on d4."}, {"q": "What is the typical reason to play ...Qb6 against the Advance Variation?", "o": ["To pressure b2 and d4", "To attack the king", "To trap a knight", "To defend e6"], "a": 0, "why": "The queen hits d4 and b2 at the same time, so White often has to spend time defending."}, {"q": "In the Exchange Variation 3.exd5 cxd5 4.c4, what is White's idea?", "o": ["To get a space advantage and a Panov-style attack on d5", "To win a pawn", "To trade queens", "To attack f7"], "a": 0, "why": "4.c4 is the Panov-Botvinnik Attack: White attacks d5 and often gets an isolated-pawn position with active pieces."}, {"q": "Why is Black's structure considered healthy in the Caro-Kann?", "o": ["No pawn weaknesses and a free bishop", "A big pawn centre", "Doubled pawns", "Control of the f-file"], "a": 0, "why": "Black's pawns are compact (c6, d5) and nothing is weak, which makes the endgames comfortable."}], "lines": [{"name": "Classical (4...Bf5)", "moves": [["e4", "White takes the centre."], ["c6", "The Caro-Kann: prepares ...d5 with pawn support and keeps the c8-bishop free."], ["d4", "White builds the centre."], ["d5", "Black challenges e4."], ["Nc3", "Defends e4."], ["dxe4", "Black trades in the centre."], ["Nxe4", "White takes back with a knight."], ["Bf5", "The point of the Caro-Kann: the bishop comes out and attacks the knight, before ...e6."], ["Ng3", "The knight moves and attacks the bishop."], ["Bg6", "The bishop keeps its good diagonal."], ["h4", "Threatens h5, which would trap or trouble the bishop."], ["h6", "Gives the bishop a retreat on h7."], ["Nf3", "Develops."], ["Nd7", "Develops and controls e5, so the white knight cannot jump there."], ["h5", "Gains space and pushes the bishop back."], ["Bh7", "The bishop retreats to a safe diagonal."], ["Bd3", "Offers a bishop trade."], ["Bxd3", "Black takes, getting rid of White's good bishop."], ["Qxd3", "White takes back with the queen."], ["e6", "Black opens the f8-bishop. The position is solid and safe."]]}, {"name": "Advance Variation (3.e5)", "moves": [["e4", "White takes the centre."], ["c6", "The Caro-Kann."], ["d4", "White builds the centre."], ["d5", "Black challenges."], ["e5", "White closes the centre and gains space."], ["Bf5", "The bishop comes out before ...e6 closes it in."], ["Nf3", "White develops."], ["e6", "Black opens the f8-bishop."], ["Be2", "Prepares castling."], ["c5", "Black hits White's centre at d4, the key plan against the Advance."], ["Be3", "White defends d4."], ["cxd4", "Black trades."], ["Nxd4", "White takes back with a knight."], ["Ne7", "Develops. The knight can go to c6 or g6."], ["O-O", "White castles."], ["Nbc6", "Black develops with pressure on d4 and e5."]]}, {"name": "Exchange Variation (3.exd5)", "moves": [["e4", "White takes the centre."], ["c6", "The Caro-Kann."], ["d4", "White builds the centre."], ["d5", "Black challenges."], ["exd5", "White trades in the centre."], ["cxd5", "Black takes back and keeps a healthy pawn structure."], ["Bd3", "White develops and eyes h7."], ["Nc6", "Black develops with pressure on d4."], ["c3", "Supports d4."], ["Nf6", "Develops."], ["Bf4", "Develops the bishop outside the pawn chain."], ["Bg4", "The bishop comes out outside the pawn chain and pins the f3-square. This is the standard way to play the Exchange."], ["Qb3", "White attacks b7 and d5."], ["Qd7", "Defends b7 and d5, and keeps everything solid."], ["Nd2", "White develops the last knight and prepares Ngf3."], ["e6", "Black opens the f8-bishop and supports d5. White has a small edge, but Black's position is solid and has no weaknesses."]]}, {"name": "Panov-Botvinnik Attack", "moves": [["e4", "White takes the centre."], ["c6", "The Caro-Kann."], ["d4", "White builds the centre."], ["d5", "Black challenges."], ["exd5", "White trades in the centre."], ["cxd5", "Black takes back."], ["c4", "The Panov-Botvinnik Attack: White attacks d5 and aims for an active, open position."], ["Nf6", "Develops and attacks c4 and d5 indirectly."], ["Nc3", "Develops and adds pressure on d5."], ["e6", "Supports d5. Black accepts an isolated-pawn-style structure."], ["Nf3", "Develops."], ["Be7", "Prepares castling."], ["cxd5", "White trades to clarify the structure."], ["Nxd5", "Black takes back with the knight, which now sits on a strong central square."]]}, {"name": "Two Knights (2.Nc3 d5 3.Nf3)", "moves": [["e4", "White takes the centre."], ["c6", "The Caro-Kann."], ["Nc3", "White develops without committing the d-pawn."], ["d5", "Black challenges e4 anyway."], ["Nf3", "White keeps it simple."], ["Bg4", "Black develops the bishop before ...e6 and pins the knight."], ["h3", "Asks the bishop what it wants to do."], ["Bxf3", "Black takes, trading the bishop for the knight, since the bishop has done its job."], ["Qxf3", "White recaptures with the queen, which is now active."], ["e6", "Black opens the f8-bishop and supports d5."], ["d3", "Supports e4 and keeps the position solid."], ["Nf6", "Develops."], ["Bd2", "Develops the last minor piece and prepares castling."], ["Nbd7", "Black develops. The position is calm and balanced."]]}]}, {"id": "sicilian", "name": "Sicilian Defence", "eco": "B20–B99", "side": "b", "level": "Intermediate", "summary": "The most popular and best-scoring reply to 1.e4. Black fights for the centre with 1...c5 instead of copying White, so the game is unbalanced from the start. The play is sharp and the opening has plenty of options.", "ideas": ["1...c5 challenges d4 from the flank. After d4 cxd4 Black trades a wing pawn for a central one.", "Black gets a half-open c-file, which is the main source of counterplay.", "Pick one set-up (Najdorf, Dragon, Scheveningen or Sveshnikov) and learn it well.", "Against Anti-Sicilians (2.c3, 2.Nc3, 2.d4 gambits) stay solid, develop quickly and use ...d5 or ...Nc6."], "quiz": [{"q": "What is the main idea of 1...c5?", "o": ["Fight for d4 with a flank pawn, so Black gets an unbalanced position", "Copy White's central pawn", "Prepare a quick kingside attack", "Develop the bishop on c8"], "a": 0, "why": "The c-pawn challenges d4 without copying White's centre. After d4 cxd4 Black has a central pawn against a flank pawn, which gives the position its unbalanced character."}, {"q": "After 1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3, which move defines the Najdorf?", "o": ["5...a6", "5...g6", "5...e6", "5...Nc6"], "a": 0, "why": "5...a6 stops Nb5 and Bb5+ and prepares ...e5 or ...b5. It is the most popular and ambitious Sicilian."}, {"q": "What gives the Dragon its name, and what is its main strength?", "o": ["Black's g7-bishop looks like a dragon's spine and controls the long diagonal", "The pawn structure resembles a dragon", "Black attacks with the queen on d8", "White gets two bishops"], "a": 0, "why": "After ...g6 and ...Bg7, the fianchettoed bishop hits down the long diagonal, and Black also gets the c-file for counterplay."}, {"q": "In the Yugoslav Attack against the Dragon, what is White's main plan?", "o": ["Castle long, then attack the black king on the h-file with h4-h5", "Castle short and play on the queenside", "Trade queens early", "Play for a draw"], "a": 0, "why": "White sets up Be3, f3, Qd2 and O-O-O, then pushes h4-h5 to open the h-file. Black counters on the c-file."}, {"q": "What does the ...d6 and ...e6 wall do in the Scheveningen?", "o": ["It makes a solid structure that covers d5, e5 and f5", "It gives Black an extra pawn", "It prepares a fast kingside attack", "It traps White's bishop"], "a": 0, "why": "The Scheveningen is flexible and solid. Black waits and strikes with ...d5 or ...b5 when the moment is right."}, {"q": "In the Sveshnikov (3...Nc6 and 5...e5), what is the compromise Black accepts?", "o": ["A backward d6-pawn and a weak d5-square, in return for space and active pieces", "A pawn down", "The loss of castling rights", "A bad c8-bishop for the entire game"], "a": 0, "why": "The hole on d5 is real, but Black gets the bishop pair and lots of activity, so the Sveshnikov is very popular at all levels."}, {"q": "Against the Smith-Morra Gambit (2.d4 cxd4 3.c3), what is the safest practical reply?", "o": ["Take both pawns and then develop calmly with ...Nc6, ...d6 and ...e6", "Decline with 3...d3", "Ignore the pawn with 3...e5", "Play ...Qa5 at once"], "a": 0, "why": "After 3...dxc3 4.Nxc3 Black stays solid, completes development and keeps the extra pawns. White's compensation fades if Black is careful."}], "lines": [{"name": "Najdorf Variation (6.Be3)", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian: Black fights for d4 with a flank pawn instead of copying White."], ["Nf3", "Develops and prepares d4."], ["d6", "Prepares ...Nf6 and ...cxd4, and keeps e5 under control."], ["d4", "White opens the centre. This is the point of the Open Sicilian."], ["cxd4", "Black trades the c-pawn for White's d-pawn. Black now has a central d-pawn against White's e-pawn."], ["Nxd4", "White recaptures and has a lead in space and development."], ["Nf6", "Develops and attacks e4."], ["Nc3", "Defends e4 and develops."], ["a6", "The Najdorf: stops Nb5 and Bb5+, and prepares ...e5 and ...b5. It is the most ambitious Sicilian."], ["Be3", "The English Attack set-up: the bishop eyes the d4-knight and prepares f3 and Qd2."], ["e5", "Kicks the knight away and takes space in the centre. The d5-square is weak, but Black accepts it."], ["Nb3", "The knight retreats and keeps an eye on d5 and a5."], ["Be6", "Develops, stops the d5 jump and prepares ...d5."], ["f3", "Supports e4 and prepares Qd2, O-O-O and a pawn storm on the kingside."], ["Be7", "Prepares castling."], ["Qd2", "Develops and links with the Be3, ready to castle long."], ["O-O", "Black castles. The kings are on opposite sides, so both players attack."], ["O-O-O", "White castles long and starts g4 and h4. Black plays ...Nbd7, ...b5 and ...Rc8 for counterplay on the queenside."], ["Nbd7", "Develops the last minor piece and prepares ...b5 and ...Rc8."]]}, {"name": "Dragon Variation (Yugoslav Attack)", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["Nf3", "Develops and prepares d4."], ["d6", "Controls e5 and opens the c8-bishop."], ["d4", "The Open Sicilian."], ["cxd4", "Black trades."], ["Nxd4", "White recaptures."], ["Nf6", "Develops and attacks e4."], ["Nc3", "Defends e4."], ["g6", "The Dragon: the bishop will sit on g7 and look down the long diagonal like a dragon's spine."], ["Be3", "Prepares Qd2 and long castling."], ["Bg7", "The dragon bishop. It hits the d4-knight and the long diagonal."], ["f3", "Supports e4 and stops ...Ng4."], ["O-O", "Black castles. The king is safe behind the g7-bishop for now."], ["Qd2", "The Yugoslav Attack: White will castle long and push h4 and h5 to open the h-file."], ["Nc6", "Hits the d4-knight, which is the only piece that blocks the dragon bishop."], ["Bc4", "Aims at f7 and prepares to meet ...Nxd4 with Bxd4."], ["Bd7", "Develops and prepares ...Rc8."], ["O-O-O", "White castles long. Both sides now race: White attacks on the h-file, Black on the c-file."], ["Rc8", "The rook takes the open c-file and eyes the white king."], ["Bb3", "Moves the bishop out of the way of a rook attack and keeps its diagonal."], ["Ne5", "The knight jumps to the centre and eyes c4 and the white king. The game is sharp and double-edged."]]}, {"name": "Scheveningen Variation", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["Nf3", "Develops and prepares d4."], ["d6", "Controls e5."], ["d4", "The Open Sicilian."], ["cxd4", "Black trades."], ["Nxd4", "White recaptures."], ["Nf6", "Develops and attacks e4."], ["Nc3", "Defends e4."], ["e6", "The Scheveningen: the pawns on d6 and e6 make a small, solid wall that covers d5, e5 and f5."], ["Be2", "A calm developing move. White can castle and then play f4."], ["Be7", "Develops and prepares castling."], ["O-O", "White castles."], ["O-O", "Black castles too. The structure is safe and flexible."], ["f4", "White grabs space on the kingside and takes e5 away from Black's pieces."], ["Nc6", "Hits the d4-knight and develops."], ["Kh1", "Gets the king off the g1-a7 diagonal, so ...Nxe4 and ...Nxd4 ideas lose their sting."], ["Qc7", "Develops and prepares ...Nxd4 and ...b6."], ["a4", "Stops ...b5 and gains space on the queenside."], ["Nxd4", "Black trades a pair of knights to ease the pressure."], ["Qxd4", "White recaptures with the queen, which is now strong in the centre."], ["b6", "Prepares ...Bb7 to hit the long diagonal. Black is solid and has a clear plan."]]}, {"name": "Sveshnikov Variation", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["Nf3", "Develops and prepares d4."], ["Nc6", "Develops and hits d4. This is the start of the Classical or Sveshnikov set-ups."], ["d4", "The Open Sicilian."], ["cxd4", "Black trades."], ["Nxd4", "White recaptures."], ["Nf6", "Develops and attacks e4."], ["Nc3", "Defends e4."], ["e5", "The Sveshnikov: Black kicks the knight, accepts a weak d5-square and a backward d6-pawn, and gets space and active pieces."], ["Ndb5", "The main idea: the knight heads for d6 and the pawn must be defended."], ["d6", "Stops Nd6+ and gives the c8-bishop room."], ["Bg5", "Pins the knight on f6 and prepares Nd5 and Bxf6."], ["a6", "Kicks the b5-knight and forces White to make a decision."], ["Na3", "The knight retreats to a3 and heads for c2 and the d5 outpost."], ["b5", "Gains space and fixes the knight on a3."], ["Nd5", "White uses the hole on d5 as an outpost for the knight."], ["Be7", "Prepares to trade the strong d5-knight."], ["Bxf6", "White takes the f6-knight, so the d5-knight cannot be traded off by ...Nxd5."], ["Bxf6", "Black takes back and gets the bishop pair."], ["c3", "Gives the knight a retreat on c2 and supports d4."], ["O-O", "Black castles with active pieces and the bishop pair."], ["Nc2", "The knight heads for e3 and covers b4."], ["Bg5", "The bishop is active and takes control of the d8-h4 diagonal. Black has good counterplay."]]}, {"name": "Alapin Variation (2.c3)", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["c3", "The Alapin: White prepares d4 with a pawn chain and avoids the sharp Open Sicilian."], ["d5", "The most direct answer: Black fights for the centre straight away."], ["exd5", "White takes the pawn."], ["Qxd5", "Black recaptures. The queen is exposed, but nothing attacks it yet."], ["d4", "White gets the centre and gains time on the queen."], ["Nf6", "Develops and adds pressure on the centre."], ["Nf3", "Develops and protects d4."], ["Bg4", "Pins the knight and keeps the bishop outside the pawn chain."], ["Be2", "Unpins the knight and prepares castling."], ["e6", "Supports the queen and opens the f8-bishop."], ["h3", "Asks the bishop what it wants to do."], ["Bh5", "Keeps the pin. If the bishop takes, White's bishop pair is a big plus."], ["O-O", "White castles."], ["Nc6", "Hits d4 and adds pressure to the centre."], ["Be3", "Supports d4 and develops."], ["cxd4", "Black clears the centre."], ["cxd4", "White takes back and has a classical centre."], ["Bb4", "Pins the c3-square and looks for ...Nxd4 and ...Bxf3 tricks. Black is fully active."]]}, {"name": "Closed Sicilian", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["Nc3", "The Closed Sicilian: White avoids d4 and plans g3, Bg2 and f4 for a kingside attack."], ["Nc6", "Develops and controls d4 and b4."], ["g3", "Prepares to fianchetto the bishop."], ["g6", "Black copies the plan and prepares to fianchetto too."], ["Bg2", "The bishop aims at c6 and b7."], ["Bg7", "The bishop eyes the long diagonal and the c3-knight."], ["d3", "Supports e4 and gives the c1-bishop a path to e3."], ["d6", "Controls e5 and opens the c8-bishop."], ["f4", "White grabs space and prepares Nf3 and a king-side attack."], ["e6", "Black covers d5 and prepares ...Nge7."], ["Nf3", "White develops the last knight."], ["Nge7", "Develops and keeps ...f5 and ...d5 in reserve."], ["O-O", "White castles."], ["O-O", "Black castles too. Black will play ...b6, ...Bb7 and ...Rb8 and attack the queenside, while White plays on the kingside."]]}, {"name": "Smith-Morra Gambit (2.d4)", "moves": [["e4", "White takes the centre."], ["c5", "The Sicilian."], ["d4", "White offers a pawn for fast development. This is the Morra Gambit."], ["cxd4", "Black takes the pawn. Taking it is the soundest answer."], ["c3", "The Smith-Morra: White offers a second pawn to open the c-file and the lines for the bishops."], ["dxc3", "Black takes the second pawn and is two pawns up for the moment."], ["Nxc3", "White recaptures and has a lead in development and an open c-file."], ["Nc6", "Develops and keeps control of d4 and e5."], ["Nf3", "Develops and prepares Bc4."], ["d6", "A solid reply that opens the c8-bishop and covers e5."], ["Bc4", "Aims at f7 and prepares castling."], ["e6", "Shuts the bishop out of the diagonal and prepares ...a6 and ...Nf6."], ["O-O", "White castles."], ["Nf6", "Develops and attacks e4."], ["Qe2", "Defends e4 and prepares Rd1 and Rc1."], ["Be7", "Prepares castling. Black keeps an extra pawn and a solid position."], ["Rd1", "The rook takes the open file and eyes the queen on d8."], ["e5", "Takes the centre and cuts the c4-bishop's diagonal. Black has a healthy extra pawn and a solid position."]]}]},{"id": "kid", "name": "King's Indian Defence", "eco": "E60–E99", "side": "b", "level": "Intermediate", "summary": "A fighting reply to 1.d4. Black lets White take the centre, then attacks it with the g7-bishop and the ...e5 or ...c5 breaks. The play is sharp, with a kingside attack for Black and a queenside plan for White.", "ideas": ["Set up with ...Nf6, ...g6, ...Bg7, ...d6 and ...O-O, then strike with ...e5.", "Let White build a big centre. Your plan is to undermine it, not to copy it.", "When White closes the centre with d5, attack on the kingside with ...f5 and ...g5.", "Know the main set-ups: Classical, Sämisch (f3), Averbakh (Bg5), Fianchetto (g3) and the Four Pawns Attack (f4)."], "quiz": [{"q": "What is the main strategic idea of the King's Indian Defence?", "o": ["Black lets White build a big centre, then attacks it with pieces and the ...e5 or ...c5 pawn breaks", "Black takes the centre with pawns at once", "Black trades queens early for a safe endgame", "Black plays on the queenside from the start"], "a": 0, "why": "Black allows White a broad pawn centre and then hits it with ...e5 or ...c5, using the fianchettoed bishop on g7 as a main weapon."}, {"q": "What does the bishop on g7 do in the King's Indian?", "o": ["It guards the queenside", "It looks down the long diagonal and becomes powerful when the centre opens", "It prepares to castle long", "It attacks the h2-pawn"], "a": 1, "why": "The g7-bishop is the heart of Black's position. It presses on d4 and the whole long diagonal toward a1."}, {"q": "In the Classical main line, what happens after 7.O-O Nc6 8.d5 Ne7?", "o": ["Black loses a piece", "The centre closes, White plays on the queenside and Black attacks on the kingside", "The queens come off by force", "Black is forced to castle long"], "a": 1, "why": "With the centre closed, both sides attack on opposite wings: White with c5 and queenside pawns, Black with ...f5, ...f4 and ...g5."}, {"q": "Which Black pawn move is the key kingside break in the Mar del Plata main line?", "o": ["...h5", "...f5", "...b5", "...a5"], "a": 1, "why": "...f5 opens the f-file, supports the pawn storm with ...f4 and ...g5, and starts the attack against White's king."}, {"q": "What is the idea of the Sämisch Variation, 5.f3?", "o": ["To fianchetto the king's bishop", "To support e4 for good and prepare Be3, Qd2 and long castling", "To trade the dark-squared bishops", "To open the f-file at once"], "a": 1, "why": "f3 reinforces the e4-pawn and sets up a setup that is also good for a kingside attack with g4 and h4."}, {"q": "What is a typical queenside plan for Black against the Sämisch?", "o": ["...a6, ...Rb8 and ...b5", "...h6 and ...g5", "...Qd7 and ...Bh3", "...Nh5 and ...f5 only"], "a": 0, "why": "Black uses the queenside to counter White's kingside attack. ...a6, ...Rb8 and ...b5 is the standard plan, often combined with ...e5."}, {"q": "What does 6.Bg5 do in the Averbakh Variation?", "o": ["It attacks the black queen", "It pins the knight on f6 and prepares to control e7 and d8", "It prepares a pawn sacrifice on e5", "It trades dark-squared bishops at once"], "a": 1, "why": "The bishop pins the f6-knight and puts extra pressure on the centre, so Black usually answers with ...c5 or ...h6."}], "lines": [{"name": "Classical Main Line (Mar del Plata)", "moves": [["d4", "White takes the centre with a pawn and opens lines for the queen and bishop."], ["Nf6", "Black develops and controls e4 without committing a pawn to the centre yet."], ["c4", "White grabs more space and attacks d5."], ["g6", "The King's Indian set-up begins: the bishop will go to g7 and aim at the centre from a distance."], ["Nc3", "White develops and adds control of e4."], ["Bg7", "The King's Indian bishop. It looks down the long diagonal and will become very strong once the centre opens or Black breaks with ...e5."], ["e4", "White builds a big pawn centre, which is exactly what Black wants to attack later."], ["d6", "Black supports a future ...e5, opens the c8-bishop and keeps a solid pawn on d6."], ["Nf3", "White develops and guards the centre."], ["O-O", "Black castles. The king is safe behind the g7-bishop and the pawns on f7, g6 and h7."], ["Be2", "The Classical set-up: simple development, castling next."], ["e5", "Black strikes at the centre. This is the central idea of the whole opening."], ["O-O", "White castles."], ["Nc6", "Black piles up pressure on d4 and invites White to decide what to do with the centre."], ["d5", "White gains space and kicks the knight. The centre is now closed, so the game becomes a race on opposite wings."], ["Ne7", "The knight steps back and heads for g6 or the kingside. Black prepares ...f5."], ["Ne1", "White opens the way for the f-pawn and heads for d3 to support the queenside break c5."], ["Nd7", "Clears the f6-square so the f-pawn can advance, and keeps an eye on e5 and c5."], ["Be3", "White prepares Qd2 and a queenside pawn expansion."], ["f5", "The key King's Indian break: Black starts the attack on the kingside."], ["f3", "White supports e4 and holds the centre."], ["f4", "Black gains space on the kingside and shuts the bishop on e3 out of the game."], ["Bf2", "The bishop retreats. White will play on the queenside with c5 and Nd3."], ["g5", "Black's pawn storm rolls on. Black plans ...Ng6, ...Rf6 and ...Rg6 and aims at the white king."]]}, {"name": "Sämisch Variation (5.f3)", "moves": [["d4", "White takes the centre with a pawn and opens lines for the queen and bishop."], ["Nf6", "Black develops and controls e4 without committing a pawn to the centre yet."], ["c4", "White grabs more space and attacks d5."], ["g6", "The King's Indian set-up begins: the bishop will go to g7 and aim at the centre from a distance."], ["Nc3", "White develops and adds control of e4."], ["Bg7", "The King's Indian bishop. It looks down the long diagonal and will become very strong once the centre opens or Black breaks with ...e5."], ["e4", "White builds a big pawn centre, which is exactly what Black wants to attack later."], ["d6", "Black supports a future ...e5, opens the c8-bishop and keeps a solid pawn on d6."], ["f3", "The Sämisch: White supports e4 for good and prepares to develop the bishop on e3 and castle long."], ["O-O", "Black castles. Black will strike in the centre or on the queenside."], ["Be3", "White prepares Qd2 and long castling, aiming for a kingside pawn storm."], ["Nc6", "Hits d4 right away, before White gets comfortable."], ["Nge2", "Develops the knight and keeps the f-pawn free to support e4."], ["a6", "Prepares ...Rb8 and ...b5, a plan that attacks the queenside."], ["Qd2", "The queen connects the pieces and prepares O-O-O."], ["Rb8", "The rook supports ...b5, the main counterattack on the queenside."], ["Nc1", "The knight reroutes to d3 to support c5 and stop ...b5."], ["e5", "Black hits the centre. Now ...exd4 or ...Nxd4 changes the structure."], ["d5", "White closes the centre and gains space."], ["Ne7", "The knight heads for d7 or c8 and Black prepares ...c6 or ...Nd7. Both sides have clear plans."]]}, {"name": "Fianchetto Variation (g3)", "moves": [["d4", "White takes the centre."], ["Nf6", "Black develops."], ["c4", "White gains space."], ["g6", "The King's Indian set-up."], ["Nf3", "White develops first and keeps the e-pawn back."], ["Bg7", "The King's Indian bishop. It looks down the long diagonal and will become very strong once the centre opens or Black breaks with ...e5."], ["g3", "White copies the plan and fianchettoes too. The play is calmer and more strategic."], ["O-O", "Black castles."], ["Bg2", "The bishop aims at the queenside and supports the centre."], ["d6", "Black supports ...e5 and opens the c8-bishop."], ["O-O", "White castles."], ["Nbd7", "The knight supports ...e5 and keeps the c8-bishop free."], ["Nc3", "White develops the knight and puts pressure on d5 and e4."], ["e5", "Black stakes a claim in the centre, the central idea again."], ["e4", "White takes space and stops ...e4. Black has a few good ways to react."], ["c6", "Solid. It supports ...Qb6 and ...d5 later and keeps the position flexible."], ["h3", "A useful waiting move that stops ...Ng4 and prepares Be3."], ["Qb6", "The queen puts pressure on d4 and b2, and Black has an easy game."]]}, {"name": "Averbakh Variation (5.Be2 and 6.Bg5)", "moves": [["d4", "White takes the centre with a pawn and opens lines for the queen and bishop."], ["Nf6", "Black develops and controls e4 without committing a pawn to the centre yet."], ["c4", "White grabs more space and attacks d5."], ["g6", "The King's Indian set-up begins: the bishop will go to g7 and aim at the centre from a distance."], ["Nc3", "White develops and adds control of e4."], ["Bg7", "The King's Indian bishop. It looks down the long diagonal and will become very strong once the centre opens or Black breaks with ...e5."], ["e4", "White builds a big pawn centre, which is exactly what Black wants to attack later."], ["d6", "Black supports a future ...e5, opens the c8-bishop and keeps a solid pawn on d6."], ["Be2", "A calm developing move. White intends Bg5 and castling."], ["O-O", "Black castles."], ["Bg5", "The Averbakh: White pins the knight on f6 and takes control of d8-h4 and the e7-square."], ["c5", "Black attacks d4 and gives the opponent a choice: close the centre or take on c5."], ["d5", "White closes the centre and gains space."], ["e6", "Black opens the centre and fights against the d5-pawn."], ["Qd2", "White protects the bishop on g5 and prepares to castle long."], ["exd5", "Black trades pawns and opens the e-file."], ["exd5", "White takes back. The structure is now a Benoni-style one with a pawn on d5."], ["Re8", "The rook takes the open file and hits the e2-bishop."], ["Nf3", "White develops and is ready to castle."], ["Bg4", "Black develops the last bishop with active play and pins the f3-knight. Black has a healthy position."]]}, {"name": "Four Pawns Attack (5.f4)", "moves": [["d4", "White takes the centre with a pawn and opens lines for the queen and bishop."], ["Nf6", "Black develops and controls e4 without committing a pawn to the centre yet."], ["c4", "White grabs more space and attacks d5."], ["g6", "The King's Indian set-up begins: the bishop will go to g7 and aim at the centre from a distance."], ["Nc3", "White develops and adds control of e4."], ["Bg7", "The King's Indian bishop. It looks down the long diagonal and will become very strong once the centre opens or Black breaks with ...e5."], ["e4", "White builds a big pawn centre, which is exactly what Black wants to attack later."], ["d6", "Black supports a future ...e5, opens the c8-bishop and keeps a solid pawn on d6."], ["f4", "The Four Pawns Attack: White builds an enormous centre with pawns on c4, d4, e4 and f4."], ["O-O", "Black castles, as always. The big centre can become a target."], ["Nf3", "White develops and watches e5."], ["c5", "Black strikes at the base of the centre. This is the principled reply."], ["d5", "White gains space and avoids ...cxd4."], ["e6", "Black attacks d5 and opens the e-file and the f8-diagonal."], ["Be2", "White develops and prepares to castle."], ["exd5", "Black trades and opens lines."], ["cxd5", "White recaptures. Now the pawn on e4 looks strong but is also a target."], ["Re8", "The rook attacks e4 at once. Black has strong counterplay against White's big centre."]]}]}];
 const OB={op:null,li:0,ply:0,mode:'learn',flip:false,sel:null,moves:[],fens:[],wrong:0,mistakes:0,timer:null,msg:null,quiz:null,missed:new Set()};
 const OB_KEY='chessOpenings';
 function obStore(){try{return JSON.parse(localStorage.getItem(OB_KEY))||{}}catch{return {}}}
@@ -3437,8 +3406,7 @@ function obIndex(){
   for(const op of OPENINGS)op.lines.forEach((l,li)=>{
     const p=obParsed(op,li),side=obSideOf(op,li);
     p.moves.forEach((m,k)=>{if(m.color!==side)return;const key=obKey(p.fens[k],m.san);
-      if(!obIdx.has(key))obIdx.set(key,{key,op,l,side,k,fen:p.fens[k],m,moves:p.moves,refs:[]});
-      obIdx.get(key).refs.push({op,li})});
+      if(!obIdx.has(key))obIdx.set(key,{key,op,l,side,k,fen:p.fens[k],m,moves:p.moves})});
   });
   return obIdx;
 }
@@ -3465,8 +3433,7 @@ function obSrsGrade(key,ok){
   obSave(st);return e;
 }
 
-/* A line counts as learned only after a clean run from memory (stored as "mastered").
-   Stepping through it in Learn mode just marks it as studied and schedules its moves for review. */
+/* Stepping to the end of a line in Learn mode saves it as learned and puts its moves in the review schedule. */
 function obLearnSave(){
   if(!OB.op||!OB.moves.length)return;
   const st=obStore();st.lines=st.lines||{};st.srs=st.srs||{};
@@ -3482,124 +3449,20 @@ function obLearnSave(){
   obSave(st);renderOpeningsHome();
 }
 
-/* ----- where a game left your lines ----- */
-const obPos=fen=>fen.split(' ').slice(0,4).join(' ');
-const obPlain=san=>san.replace(/[+#!?]/g,'');
-/* Follows the game through your lines for that colour: lines at your level, plus any you have studied. */
-function repCheck(game,side){
-  if(!side||!game.moves.length||obPos(game.fens[0])!==obPos(new Chess().fen()))return null;
-  const st=obStore(),book=new Map();
-  for(const op of OPENINGS)op.lines.forEach((l,li)=>{
-    const L=st.lines?.[obLineKey(op,li)],known=!!(L?.learned||L?.mastered);
-    if(obSideOf(op,li)!==side||(obTier(op,li)>obLevel()&&!known))return;
-    const p=obParsed(op,li);
-    p.moves.forEach((m,k)=>{
-      const pos=obPos(p.fens[k]),san=obPlain(m.san);
-      if(!book.has(pos))book.set(pos,new Map());
-      const node=book.get(pos);
-      if(!node.has(san))node.set(san,{san:m.san,why:m.why,refs:[]});
-      node.get(san).refs.push({op,li,known,name:l.name});
-    });
-  });
-  if(!book.size)return null;
-  for(let k=0;k<game.moves.length;k++){
-    const node=book.get(obPos(game.fens[k]));
-    if(!node)return {type:'end',k};
-    const m=game.moves[k];
-    if(node.has(obPlain(m.san)))continue;
-    if(m.color!==side)return {type:'opp',k,m};
-    /* the moves your lines play here, studied lines first */
-    const want=[...node.values()].map(w=>({...w,refs:w.refs.slice().sort((a,b)=>b.known-a.known)}))
-      .sort((a,b)=>b.refs[0].known-a.refs[0].known);
-    return {type:'me',k,m,want};
-  }
-  return {type:'all',k:game.moves.length};
-}
-function repRender(){
-  const box=$('repBox'),side=$('side').value,r=G&&repCheck(G,side);
-  box.hidden=!r;box.classList.toggle('off',r?.type==='me');
-  if(!r){box.replaceChildren();return}
-  const no=Math.floor(r.k/2)+1,btns=el('div',null,'row'),out=[];
-  const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;btns.append(b)};
-  const see=(text,n)=>button(text,()=>{stopPlay();go(n);$('board').scrollIntoView({block:'nearest',behavior:still.matches?'auto':'smooth'})});
-  if(r.type==='me'){
-    const plays=r.want.map(w=>w.san+' ('+w.refs[0].name+(w.refs.length>1?' and '+(w.refs.length-1)+' more':'')+')');
-    out.push(el('strong','Move '+no+': you left your lines'),
-      el('div','You played '+r.m.san+'. Your '+(r.want.length>1?'lines play ':'line plays ')+plays.slice(0,3).join(' or ')+'.'));
-    if(r.want.length===1){const why=el('div',r.want[0].why,'mut');out.push(why)}
-    see('Show the position',r.k);
-    for(const w of r.want.slice(0,2))button('Practise '+w.refs[0].name,()=>repPractise(w.refs[0]),w===r.want[0]?'primary':null);
-  }else if(r.type==='opp'){
-    out.push(el('strong','You did not stray from your lines'),
-      el('div','At move '+no+', '+obSideName(r.m.color)+' played '+r.m.san+', which your lines do not cover.'));
-    see('Show that move',r.k+1);
-  }else{
-    const moves=Math.ceil(r.k/2);
-    out.push(el('strong','You did not stray from your lines'),
-      el('div',r.type==='end'?'You followed them to their end, around move '+moves+'.':'The game ended while still inside them.'));
-    if(r.type==='end')see('Show where they end',r.k);
-  }
-  box.replaceChildren(...out,...(btns.childNodes.length?[btns]:[]));
-}
-function repPractise({op,li}){
-  stopPlay();showMenu('openings');obOpen(op);obLine(li);obMode('practise');
-  $('obStudy').scrollIntoView({behavior:still.matches?'auto':'smooth'});
-}
-
-/* ----- test: every ✓ line, in random order, played in full from memory ----- */
-function obLearnedLines(){
-  const L=obStore().lines||{},out=[];
-  for(const op of OPENINGS)op.lines.forEach((_,li)=>{if(L[obLineKey(op,li)]?.mastered)out.push({op,li})});
-  return out;
-}
-function obTestStart(list){
-  if(!list.length)return;
-  obTestLine({list:obShuffle(list),i:0,failed:[],done:false});
-  $('obStudy').scrollIntoView({behavior:still.matches?'auto':'smooth'});
-}
-function obTestLine(T){
-  const {op,li}=T.list[T.i];
-  OB.op=op;$('obStudy').hidden=false;
-  obLine(li);obMode('practise'); /* obMode ends any earlier test, so T is attached afterwards */
-  OB.test=T;T.done=false;
-  $('obTitle').textContent='Test: line '+(T.i+1)+' of '+T.list.length;
-  $('obMeta').textContent=op.name+' · '+op.lines[li].name+' · you play '+obSideName(obSideOf(op,li));
-  $('obSummary').textContent='';
-  for(const id of ['obModes','obDetails','obResetRow','obLines'])$(id).hidden=true;
-  $('obTestBar').hidden=false;
-  renderOpeningsHome();obRender();
-}
-function obTestResults(){
-  const T=OB.test,n=T.list.length,clean=n-T.failed.length;
-  clearTimeout(OB.timer);OB.test=null;OB.mode='quiz';OB.quiz=null;
-  $('obStudy').classList.toggle('solo',true);$('obBoardWrap').hidden=true;
-  for(const id of ['obMoves','obInfo','obTestBar'])$(id).hidden=true;
-  $('obTitle').textContent='Test complete';$('obMeta').textContent='';
-  const box=$('obQuiz');box.hidden=false;
-  box.replaceChildren(el('div',clean+' of '+n+(n===1?' line':' lines')+' played with no mistakes','obscore'),
-    el('p',T.failed.length?'These need another look (you keep their ✓):':'You still know them all.','mut'));
-  if(T.failed.length){const u=el('ul');u.append(...T.failed.map(({op,li})=>el('li',op.lines[li].name)));box.append(u)}
-  const row=el('div',null,'row');
-  const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;row.append(b)};
-  if(T.failed.length)button('Test the missed lines again',()=>obTestStart(T.failed),'primary');
-  button('Back to openings',()=>{$('obStudy').hidden=true;OB.op=null;renderOpeningsHome();$('obDaily').scrollIntoView({behavior:still.matches?'auto':'smooth'})});
-  box.append(row);box.scrollIntoView({block:'nearest'});
-}
-
 /* ----- home: the list of openings ----- */
 function renderOpeningsHome(){
   const st=obStore(),box=$('obCards');box.replaceChildren();
   for(const o of OPENINGS){
-    const vis=obVisible(o);
-    const learned=vis.filter(i=>st.lines?.[obLineKey(o,i)]?.mastered).length;
+    const mastered=o.lines.filter((_,i)=>st.lines?.[obLineKey(o,i)]?.mastered).length;
+    const learned=o.lines.filter((_,i)=>{const L=st.lines?.[obLineKey(o,i)];return L?.learned||L?.mastered}).length;
     const qb=st.quiz?.[o.id];
     const b=el('button',null,'obcard '+o.side+(OB.op===o?' on':''));b.type='button';
     b.append(el('strong',o.name),
       el('span',(o.side==='w'?'○ For White':'● For Black')+' · '+o.level+' · '+o.eco,'mut'),
       el('span',o.summary,'mut'));
-    const bar=el('span',null,'obprog'),fill=el('i');fill.style.width=(learned/vis.length*100)+'%';bar.append(fill);
+    const bar=el('span',null,'obprog'),fill=el('i');fill.style.width=(learned/o.lines.length*100)+'%';bar.append(fill);
     const nd=obDue(o.id).length;
-    b.append(bar,el('span',learned+' of '+vis.length+' lines learned'+(nd?' · '+nd+' due for review':'')+(qb?' · Best quiz: '+qb.score+'/'+qb.total:''),'mut'));
+    b.append(bar,el('span',learned+' of '+o.lines.length+' lines learned · '+mastered+' mastered'+(nd?' · '+nd+' due for review':'')+(qb?' · Best quiz: '+qb.score+'/'+qb.total:''),'mut'));
     b.onclick=()=>{obOpen(o);$('obStudy').scrollIntoView({behavior:still.matches?'auto':'smooth'})};
     box.append(b);
   }
@@ -3621,11 +3484,7 @@ function obRenderDaily(){
   const any=el('button','Review anytime',due?null:'primary');any.type='button';any.disabled=!mine.length;
   any.title='Practise your learned moves whenever you like, even if none are due. Your schedule only moves on for moves that were due.';
   any.onclick=()=>{obReviewStart(null,true);$('obStudy').scrollIntoView({behavior:still.matches?'auto':'smooth'})};
-  const n=obLearnedLines().length;
-  const test=el('button','Test all learned lines ('+n+')');test.type='button';test.disabled=!n;
-  test.title=n?'Play each ✓ line from start to finish, in random order.':'Play a line from memory with no mistakes to give it a ✓.';
-  test.onclick=()=>obTestStart(obLearnedLines());
-  const btns=el('div',null,'row');btns.append(go,any,test);
+  const btns=el('div',null,'row');btns.append(go,any);
   box.replaceChildren(left,btns);
 }
 function obOpen(op){
@@ -3635,7 +3494,7 @@ function obOpen(op){
   $('obMeta').textContent=(op.side==='w'?'○ White opening':'● Black defence')+' · '+op.eco+' · '+op.level;
   $('obSummary').textContent=op.summary;
   $('obIdeas').replaceChildren(...op.ideas.map(t=>el('li',t)));
-  obLine(obVisible(op)[0]);renderOpeningsHome();
+  obLine(0);renderOpeningsHome();
 }
 function obLine(li){
   OB.li=li;const p=obParse(OB.op.lines[li]);OB.moves=p.moves;OB.fens=p.fens;
@@ -3644,7 +3503,6 @@ function obLine(li){
 }
 function obMode(mode){
   clearTimeout(OB.timer);
-  OB.test=null;$('obTestBar').hidden=true;
   OB.mode=mode;OB.ply=0;OB.sel=null;OB.wrong=0;OB.mistakes=0;OB.msg=null;OB.quiz=null;OB.missed=new Set();
   for(const id of ['obModes','obDetails','obResetRow'])$(id).hidden=false;
   for(const [id,m] of [['obLearn','learn'],['obPractise','practise'],['obQuizBtn','quiz']]){
@@ -3687,26 +3545,19 @@ function obFinish(){
   let overCap=false;
   if(!old.runs){const day=obToday();st.newLog[day]=st.newLog[day]||[];if(!st.newLog[day].includes(k))st.newLog[day].push(k);overCap=st.newLog[day].length>NEW_CAP}
   obSave(st);
-  OB.msg={cls:'done',head:OB.mistakes===0?'🎉 Line complete with no mistakes. Learned!':'Line complete with '+OB.mistakes+(OB.mistakes===1?' mistake.':' mistakes.'),
-    text:(OB.mistakes===0?'Try another line, or start your review.':old.mastered?'You keep your ✓, but this line needs another look.':'Not learned yet. Practise it again and play the whole line without a mistake.')
+  OB.msg={cls:'done',head:OB.mistakes===0?'🎉 Line complete with no mistakes. Mastered!':'Line complete with '+OB.mistakes+(OB.mistakes===1?' mistake.':' mistakes.'),
+    text:(OB.mistakes===0?'Try another line, or start your review.':'Practise it again. Play it once without a mistake to mark it as mastered.')
       +(added?' '+added+(added===1?' new move was':' new moves were')+' added to your review schedule.':'')
       +(overCap?' That is more than '+NEW_CAP+' new lines today. Reviews work best if you let them catch up before adding more.':'')};
-  if(OB.test){
-    const T=OB.test;T.done=true;
-    if(OB.mistakes)T.failed.push(T.list[T.i]);
-    OB.msg.head=OB.mistakes?'Line finished with '+OB.mistakes+(OB.mistakes===1?' mistake.':' mistakes.'):'✓ Line complete with no mistakes.';
-    OB.msg.text=OB.mistakes?'You keep the ✓, but this line needs another look.':'';
-  }
   obRender();renderOpeningsHome();
 }
 function obRender(){
   if(!OB.op||OB.mode==='quiz')return;
   if(OB.mode==='learn'&&OB.moves.length&&OB.ply===OB.moves.length)obLearnSave();
   const st=obStore(),practising=OB.mode==='practise',side=obSideOf(OB.op,OB.li),you=obSideName(side);
-  $('obLines').replaceChildren(...obVisible(OB.op).map(i=>{
-    const l=OB.op.lines[i];
+  $('obLines').replaceChildren(...OB.op.lines.map((l,i)=>{
     const L=st.lines?.[obLineKey(OB.op,i)],done=L?.mastered;
-    const b=el('button',(done?'✓ ':L?.learned?'📖 ':'')+l.name+(obSideOf(OB.op,i)!==OB.op.side?' (as '+obSideName(obSideOf(OB.op,i))+')':'')+' · '+OB_TAG[obTier(OB.op,i)],i===OB.li?'on':null);
+    const b=el('button',(done?'✓ ':L?.learned?'📖 ':'')+l.name+(obSideOf(OB.op,i)!==OB.op.side?' (as '+obSideName(obSideOf(OB.op,i))+')':''),i===OB.li?'on':null);
     b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',i===OB.li);b.onclick=()=>obLine(i);return b;
   }));
   /* in practice, moves not yet reached stay hidden */
@@ -3721,16 +3572,11 @@ function obRender(){
   else if(!practising){
     if(!OB.ply)info.append(el('div','Start position','head'),el('div','You play '+you+' in this line. Press ▶ to see the first move and why it is played.'));
     else{const m=OB.moves[OB.ply-1];info.append(el('div',obNo(OB.ply-1)+m.san+' · '+obSideName(m.color)+(obMine(OB.ply-1)?' (your move)':''),'head'),el('div',m.why))}
-    if(OB.ply===OB.moves.length)info.append(el('div','✓ Studied: its moves are now in your review schedule.','head ok'),el('div','To mark this line as learned, press "Practise from memory" and play it through with no mistakes.','mut'));
+    if(OB.ply===OB.moves.length)info.append(el('div','✓ Saved: this line is in your learned lines and its moves are in your review schedule.','head ok'),el('div','Press "Practise from memory" to test yourself, or use "Review anytime" whenever you like.','mut'));
   }else{
     if(OB.ply&&!obMine(OB.ply-1)){const m=OB.moves[OB.ply-1];info.append(el('div','Opponent played '+obNo(OB.ply-1)+m.san,'head'),el('div',m.why))}
     else if(OB.ply){const m=OB.moves[OB.ply-1];info.append(el('div','✓ '+m.san+' is right','head ok'),el('div',m.why))}
     if(OB.ply<OB.moves.length&&obMine(OB.ply))info.append(el('div','Your move ('+you+'). What comes next in this line?',OB.ply?'mut':'head'));
-  }
-  if(OB.test?.done){
-    const T=OB.test,last=T.i+1>=T.list.length,next=el('button',last?'See results':'Next line','primary');next.type='button';
-    next.onclick=()=>{if(last)obTestResults();else{T.i++;obTestLine(T)}};
-    info.append(next);
   }
   obDraw();
   $('obPrev').disabled=$('obFirst').disabled=practising||OB.ply===0;
@@ -3750,7 +3596,7 @@ function obDraw(){
     if(last&&(sq===last.from||sq===last.to))s+=`<rect x="${x}" y="${y}" width="100" height="100" fill="#ffe14d" opacity=".48"/>`;
     if(sq===OB.sel)s+=`<rect x="${x}" y="${y}" width="100" height="100" fill="#2dd4a7" opacity=".65"/>`;
     const p=board.get(sq);
-    if(p)s+=`<g data-sq="${sq}"><g transform="translate(${x+5},${y+5}) scale(2)">${PIECE_SVG[p.color+p.type]}</g></g>`;
+    if(p)s+=`<g transform="translate(${x+5},${y+5}) scale(2)">${PIECE_SVG[p.color+p.type]}</g>`;
     if(targets.includes(sq))s+=p?`<circle cx="${x+50}" cy="${y+50}" r="42" fill="none" stroke="#0a7d5c" stroke-width="8" opacity=".65"/>`:`<circle cx="${x+50}" cy="${y+50}" r="15" fill="#0a7d5c" opacity=".65"/>`;
     const cf=dark?theme.coordD:theme.coordL;
     if(x===0)s+=`<text x="5" y="${y+21}" font-size="18" font-weight="700" fill="${cf}">${r}</text>`;
@@ -3764,41 +3610,7 @@ function obDraw(){
     const [x1,y1]=obXY(next.from),[x2,y2]=obXY(next.to);
     s+=`<defs><marker id="obah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs><line x1="${x1+50}" y1="${y1+50}" x2="${x2+50}" y2="${y2+50}" stroke="${col}" stroke-width="15" opacity=".75" marker-end="url(#obah)"/>`;
   }
-  if(s===obSvg)return; /* redrawing the same picture would cut off a running animation */
-  obSvg=s;$('obBoard').innerHTML=s;
-  obAnimate();
-}
-let obSvg='',obShown=null;
-/* the single legal move that turns position a into position b, if there is one */
-function obMoveBetween(a,b){
-  const c=new Chess(a),want=b.split(' ')[0];
-  for(const m of c.moves({verbose:true})){
-    c.move(m);const hit=c.fen().split(' ')[0]===want;c.undo();
-    if(hit)return m;
-  }
-  return null;
-}
-function obSlide(from,to){
-  const svg=$('obBoard'),node=svg.querySelector(`[data-sq="${to}"]`);
-  if(!node?.animate)return;
-  const [x1,y1]=obXY(from),[x2,y2]=obXY(to);
-  svg.insertBefore(node,svg.querySelector('defs')); /* moving piece on top */
-  node.animate([{transform:`translate(${x1-x2}px,${y1-y2}px)`},{transform:'translate(0px,0px)'}],
-    {duration:300,easing:'cubic-bezier(.25,.8,.25,1)'});
-}
-function obAnimate(){
-  const old=obShown,now=obShown={fen:obFen(),flip:OB.flip,q:OB.mode==='quiz'?OB.quiz?.cur:null};
-  if(still.matches)return;
-  let m=null,back=false;
-  if(old&&old.fen!==now.fen&&old.flip===now.flip){
-    m=obMoveBetween(old.fen,now.fen);
-    if(!m){m=obMoveBetween(now.fen,old.fen);back=!!m}
-  }
-  /* a new question: show the opponent's last move arriving */
-  if(!m&&now.q&&now.q!==old?.q)m=obLast();
-  if(!m)return;
-  const rook=ROOK[m.from+m.to],king=new Chess(now.fen).get(back?m.from:m.to)?.type==='k';
-  for(const [a,b] of [[m.from,m.to],...(rook&&king?[rook]:[])])back?obSlide(b,a):obSlide(a,b);
+  $('obBoard').innerHTML=s;
 }
 function obSqAt(e){
   const r=$('obBoard').getBoundingClientRect();
@@ -3808,11 +3620,6 @@ function obSqAt(e){
   return 'abcdefgh'[f]+(8-row);
 }
 function obClick(e){if(OB.mode==='quiz')obQuizClick(obSqAt(e));else obPractiseClick(e)}
-/* a wrong move from memory means the line is not learned until the next clean run */
-function obUnlearn(){
-  const st=obStore(),L=st.lines?.[obLineKey(OB.op,OB.li)];
-  /* a ✓ stays once earned: a slip in later practice does not remove it */
-}
 function obPractiseClick(e){
   if(OB.mode!=='practise'||OB.ply>=OB.moves.length||!obMine(OB.ply))return;
   const r=$('obBoard').getBoundingClientRect();
@@ -3829,46 +3636,35 @@ function obPractiseClick(e){
     obPlaySound(m);OB.ply++;OB.wrong=0;OB.msg=null;obRender();
     if(OB.ply>=OB.moves.length)obFinish();else obAuto();
   }else{
-    OB.wrong++;OB.mistakes++;OB.missed.add(OB.ply);obUnlearn();
+    OB.wrong++;OB.mistakes++;OB.missed.add(OB.ply);
     OB.msg={cls:'bad',head:m.san+' is not the move in this line.',
       text:OB.wrong===1?'Hint: move a '+NAME[want.piece]+'. Try again.':'The move is '+want.san+' (shown with the green arrow). Play it to continue.'};
     obRender();OB.msg=null;
   }
 }
 
-/* "Opening · variation" label for a question; a move shared by several lines lists them */
-function obVarLabel(opName,names){
-  names=[...new Set(names)];
-  return opName+' · '+names.slice(0,3).join(' / ')+(names.length>3?' (+'+(names.length-3)+' more)':'');
-}
-
 /* ----- quiz: you answer by playing the move on the board ----- */
 function obBuildQuiz(op,count=10){
-  const pool=[],seen=new Map();
-  obVisible(op).forEach(li=>{
-    const l=op.lines[li],p=obParse(l),side=obSideOf(op,li);
+  const pool=[],seen=new Set();
+  op.lines.forEach((l,li)=>{
+    const p=obParse(l),side=obSideOf(op,li);
     p.moves.forEach((m,k)=>{
       const id=p.fens[k]+'|'+m.san;
-      if(m.color!==side||k<2)return;
-      if(seen.has(id)){seen.get(id).lines.push(l.name);return}
-      const item={k,fen:p.fens[k],m,moves:p.moves,side,lines:[l.name]};seen.set(id,item);pool.push(item);
+      if(m.color===side&&k>=2&&!seen.has(id)){seen.add(id);pool.push({k,fen:p.fens[k],m,moves:p.moves,side,line:l.name})}
     });
   });
   return obShuffle(pool).slice(0,count).map(q=>({fen:q.fen,flip:q.side==='b',last:q.moves[q.k-1],
     prompt:'You play '+obSideName(q.side)+'. Play the move this line continues with.',
-    variation:obVarLabel(op.name,q.lines),context:obMoveText(q.moves,q.k),answer:{from:q.m.from,to:q.m.to,san:q.m.san,piece:q.m.piece},why:q.m.why,
+    context:q.line+': '+obMoveText(q.moves,q.k),answer:{from:q.m.from,to:q.m.to,san:q.m.san,piece:q.m.piece},why:q.m.why,
     miss:0,shown:false,reveal:false,done:false}));
 }
 /* ----- review: the moves that are due, mixed across lines and openings ----- */
 function obBuildReview(items){
-  const learned=obStore().lines||{};
   return items.map(({it})=>{
-    const mine=it.refs.filter(r=>r.op===it.op&&learned[obLineKey(r.op,r.li)]?.learned);
-    const names=(mine.length?mine:it.refs.filter(r=>r.op===it.op)).map(r=>r.op.lines[r.li].name);
     const m=it.m,last=it.k?it.moves[it.k-1]:null;
     return {key:it.key,fen:it.fen,fen0:it.fen,flip:it.side==='b',last,last0:last,
       prompt:'You play '+obSideName(it.side)+'. What is the move?',
-      variation:obVarLabel(it.op.name,names),context:it.k?obMoveText(it.moves,it.k):'Start position',
+      context:it.op.name+(it.k?': '+obMoveText(it.moves,it.k):' · start position'),
       answer:{from:m.from,to:m.to,san:m.san,piece:m.piece},why:m.why,miss:0,shown:false,reveal:false,done:false,retry:false};
   });
 }
@@ -3879,7 +3675,6 @@ function obReviewStart(op,all,more){
   if(!due.length)return;
   due.forEach(x=>OB.seen.add(x.it.key));
   clearTimeout(OB.timer);
-  OB.test=null;$('obTestBar').hidden=true;
   OB.mode='quiz';OB.moves=[];OB.fens=[];OB.ply=0;OB.op=op||null;
   $('obStudy').hidden=false;
   $('obTitle').textContent=all?(op?op.name+' · practice':'Practice anytime'):(op?op.name+' · review':'Daily review');
@@ -3941,7 +3736,7 @@ function obQuizShow(){
   $('obStudy').classList.toggle('solo',false);$('obBoardWrap').hidden=false;
   $('obTip').textContent='Tap the piece you want to move, then the square to move it to.';
   box.append(el('div','Question '+(Q.i+1)+' of '+Q.qs.length+' · Score '+Q.score,'mut'),
-    el('div',q.variation,'obvar'),el('div',q.context,'obctx'));
+    el('div',q.context,'obctx'));
   const h=el('div',q.prompt,'obq');h.tabIndex=-1;box.append(h);
   const feed=el('div',null,'obfeed');feed.setAttribute('aria-live','polite');
   const row=el('div',null,'row');row.id='obQuizTools';
@@ -3985,14 +3780,7 @@ function obQuizClick(sq){
 }
 
 /* ----- wiring ----- */
-$('obLevel').value=obLevel();
-$('obLevel').onchange=()=>{
-  try{localStorage.setItem('chessOpeningLevel',$('obLevel').value)}catch{}
-  if(OB.op&&!$('obStudy').hidden)obOpen(OB.op);else renderOpeningsHome();
-  if(G&&!$('review').hidden&&G.moves.length)repRender();
-};
 $('obBoard').onclick=obClick;
-$('obTestStop').onclick=()=>{const {op,li}=OB.test.list[OB.test.i];obOpen(op);obLine(li)};
 $('obFirst').onclick=()=>{OB.ply=0;obRender()};
 $('obPrev').onclick=()=>{OB.ply=Math.max(0,OB.ply-1);obRender()};
 $('obNext').onclick=()=>{OB.ply=Math.min(OB.moves.length,OB.ply+1);obRender()};
@@ -4063,175 +3851,97 @@ window.addEventListener('beforeunload',()=>{stopScan();stopLineJob();stopJob();d
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   const SUPABASE_URL = 'https://naynjphqfpxznbjayxpw.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_94ka-HF_3qe_GK4Fpd2w1w_tCHmR5qJ';
-  /* if the library is blocked or offline, the rest of the site keeps working without accounts */
-  const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   function openAuthModal() { document.getElementById('auth-modal').style.display = 'flex'; }
   function closeAuthModal() { document.getElementById('auth-modal').style.display = 'none'; }
-  function authMsg(text, ok) {
-    const msg = document.getElementById('auth-msg');
-    msg.style.color = ok ? '#4ade80' : '#f87171';
-    msg.textContent = text;
-  }
 
   async function signInWithGoogle() {
     const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: 'https://stojanmario.github.io/chess/' }
     });
-    if (error) authMsg(error.message);
+    if (error) document.getElementById('auth-msg').textContent = error.message;
   }
 
   async function signUpUser() {
     const email = document.getElementById('auth-email').value.trim();
     const password = document.getElementById('auth-password').value;
-    authMsg('Creating account...');
-    const { data, error } = await sb.auth.signUp({ email, password });
-    if (error) authMsg(error.message);
-    else if (!data.session) authMsg('Check your email to confirm the account, then sign in.', true);
-    else closeAuthModal();
+    const msg = document.getElementById('auth-msg');
+    msg.style.color = '#f87171';
+    msg.textContent = 'Creating account...';
+
+    const { error } = await sb.auth.signUp({ email, password });
+    if (error) {
+      msg.textContent = error.message;
+    } else {
+      msg.style.color = '#4ade80';
+      msg.textContent = 'Account created! Syncing...';
+      await syncToCloud(false);
+      closeAuthModal();
+    }
   }
 
   async function signInUser() {
     const email = document.getElementById('auth-email').value.trim();
     const password = document.getElementById('auth-password').value;
-    authMsg('Signing in...');
+    const msg = document.getElementById('auth-msg');
+    msg.style.color = '#f87171';
+    msg.textContent = 'Signing in...';
+
     const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) authMsg(error.message);
-    else closeAuthModal();
-  }
-
-  /* ----- cloud sync -----
-     Only this site's data is synced (keys starting "chess"), minus per-device layout choices.
-     "dirty" lists what changed here since the last sync; everything else follows the cloud,
-     so a device with old data cannot overwrite newer progress. */
-  const SYNC_META = 'sb-chess-sync';
-  const DEVICE_KEYS = ['chessMenu', 'chessDrawerOpen'];
-  const synced = k => k.startsWith('chess') && !DEVICE_KEYS.includes(k);
-  const rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
-  const localKeys = () => Object.keys(localStorage).filter(synced);
-  function readMeta() {
-    try { return { dirty: {}, keys: [], ...JSON.parse(localStorage.getItem(SYNC_META)) }; }
-    catch { return { dirty: {}, keys: [] }; }
-  }
-  function writeMeta(m) { try { rawSet.call(localStorage, SYNC_META, JSON.stringify(m)); } catch {} }
-
-  let pushTimer = null, queue = Promise.resolve(), currentUser = null;
-  /* one sync at a time */
-  const inTurn = job => (queue = queue.then(job, job));
-  function schedulePush() {
-    if (!currentUser) return;
-    clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => inTurn(sync), 1500);
-  }
-  function markDirty(key) {
-    const m = readMeta();
-    m.dirty[key] = Date.now() + Math.random();
-    writeMeta(m);
-    schedulePush();
-  }
-  Storage.prototype.setItem = function (key, value) {
-    const changed = this === localStorage && synced(String(key)) && this.getItem(key) !== String(value);
-    rawSet.call(this, key, value);
-    if (changed) markDirty(String(key));
-  };
-  Storage.prototype.removeItem = function (key) {
-    const changed = this === localStorage && synced(String(key)) && this.getItem(key) !== null;
-    rawRemove.call(this, key);
-    if (changed) markDirty(String(key));
-  };
-
-  /* Download anything newer, then upload what changed here.
-     Resolves to { changed: true if local data was updated, error: message or null }. */
-  async function sync() {
-    const user = currentUser;
-    if (!user) return { changed: false, error: null };
-    let changed = false;
-    try {
-      const { data: row, error } = await sb.from('user_progress')
-        .select('data, updated_at').eq('user_id', user.id).maybeSingle();
-      if (error) throw error;
-
-      let meta = readMeta();
-      if (meta.uid && meta.uid !== user.id) {
-        /* a different account: never mix one person's progress into another's */
-        if (Object.keys(meta.dirty).length && !confirm('This browser has unsynced progress from another account. Signing in here will remove it. Continue?')) {
-          await sb.auth.signOut();
-          return { changed: false, error: null };
-        }
-        localKeys().forEach(k => { rawRemove.call(localStorage, k); });
-        meta = { dirty: {}, keys: [] };
-        changed = true;
-      }
-
-      if (row && row.updated_at !== meta.stamp) {
-        const cloud = row.data || {};
-        for (const [k, v] of Object.entries(cloud)) {
-          if (!synced(k) || (meta.uid && meta.dirty[k]) || localStorage.getItem(k) === v) continue;
-          rawSet.call(localStorage, k, v);
-          changed = true;
-        }
-        /* deleted on another device */
-        for (const k of meta.keys) {
-          if (k in cloud || meta.dirty[k] || localStorage.getItem(k) === null) continue;
-          rawRemove.call(localStorage, k);
-          changed = true;
-        }
-        meta.keys = Object.keys(cloud).filter(synced);
-        meta.stamp = row.updated_at;
-        if (!meta.uid) for (const k of Object.keys(cloud)) delete meta.dirty[k];
-      }
-      meta.uid = user.id;
-      writeMeta(meta);
-
-      const onlyHere = localKeys().some(k => !meta.keys.includes(k));
-      if (!row || onlyHere || Object.keys(meta.dirty).length) {
-        const sent = { ...meta.dirty };
-        const payload = {};
-        localKeys().forEach(k => { payload[k] = localStorage.getItem(k); });
-        const res = await sb.from('user_progress')
-          .upsert({ user_id: user.id, data: payload, updated_at: new Date().toISOString() })
-          .select('updated_at').single();
-        if (res.error) throw res.error;
-        const now = readMeta();
-        /* keep anything that changed again while uploading */
-        for (const k of Object.keys(sent)) if (now.dirty[k] === sent[k]) delete now.dirty[k];
-        writeMeta({ ...now, uid: user.id, keys: Object.keys(payload), stamp: res.data.updated_at });
-        if (Object.keys(now.dirty).length) schedulePush();
-      }
-      setSyncState(null);
-      return { changed, error: null };
-    } catch (e) {
-      setSyncState(e.message || 'No connection');
-      return { changed, error: e.message || 'No connection' };
+    if (error) {
+      msg.textContent = error.message;
+    } else {
+      await syncFromCloud();
+      closeAuthModal();
     }
   }
 
-  function setSyncState(error) {
-    const b = document.getElementById('sync-now-btn');
-    b.textContent = error ? '↻ Sync ⚠' : '↻ Sync';
-    b.title = error ? 'Last sync failed: ' + error : '';
-  }
-  function redraw() {
-    showSaved();
-    updateDeckBadge();
-    if (typeof Chess !== 'undefined') renderOpeningsHome();
-  }
-
-  async function syncNow() {
-    const res = await inTurn(sync);
-    if (res.changed) redraw();
-    alert(res.error ? 'Sync failed: ' + res.error : 'Progress synced to cloud!');
-  }
-
   async function signOutUser() {
-    clearTimeout(pushTimer);
-    await inTurn(sync);
+    sessionStorage.removeItem('cloud_synced');
     await sb.auth.signOut();
+    updateAuthUI(null);
+  }
+
+  async function syncToCloud(notify = false) {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+
+    const payload = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key.startsWith('sb-')) {
+        payload[key] = localStorage.getItem(key);
+      }
+    }
+
+    const { error } = await sb.from('user_progress').upsert({
+      user_id: user.id,
+      data: payload,
+      updated_at: new Date().toISOString()
+    });
+
+    if (notify) alert(error ? 'Sync failed: ' + error.message : 'Progress synced to cloud!');
+  }
+
+  async function syncFromCloud() {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+
+    const { data } = await sb
+      .from('user_progress')
+      .select('data')
+      .eq('user_id', user.id)
+      .single();
+
+    if (data && data.data) {
+      Object.entries(data.data).forEach(([k, v]) => localStorage.setItem(k, v));
+      location.reload();
+    }
   }
 
   function updateAuthUI(user) {
@@ -4241,32 +3951,19 @@ window.addEventListener('beforeunload',()=>{stopScan();stopLineJob();stopJob();d
     document.getElementById('sign-out-btn').style.display = user ? 'inline-block' : 'none';
   }
 
-  if (!sb) {
-    document.getElementById('auth-bar').style.display = 'none';
-  } else {
-    let firstSync = true;
-    sb.auth.onAuthStateChange((event, session) => {
-      const user = session?.user || null;
-      updateAuthUI(user);
-      const isNew = user && user.id !== currentUser?.id;
-      currentUser = user;
-      /* Supabase calls must not be awaited inside this callback (it can freeze), so sync afterwards */
-      if (isNew) setTimeout(async () => {
-        const res = await inTurn(sync);
-        /* reload once so sound, theme and username pick up the downloaded values */
-        if (res.changed && firstSync) location.reload();
-        else if (res.changed) redraw();
-        firstSync = false;
-      }, 0);
-    });
-    /* coming back to the tab: fetch newer progress; leaving it: upload right away */
-    document.addEventListener('visibilitychange', async () => {
-      if (!currentUser) return;
-      clearTimeout(pushTimer);
-      const res = await inTurn(sync);
-      if (res.changed) redraw();
-    });
-  }
+  const originalSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, value) {
+    originalSetItem.apply(this, arguments);
+    if (!key.startsWith('sb-')) syncToCloud(false);
+  };
+
+  sb.auth.onAuthStateChange(async (event, session) => {
+    updateAuthUI(session?.user || null);
+    if (event === 'SIGNED_IN' && session?.user && !sessionStorage.getItem('cloud_synced')) {
+      sessionStorage.setItem('cloud_synced', 'true');
+      await syncFromCloud();
+    }
+  });
 </script>
 
 
