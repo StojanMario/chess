@@ -5,6 +5,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Game Review</title>
+<meta name="description" content="Free chess game review: see your mistakes, practise them and learn openings. Works with your Chess.com games.">
+<meta property="og:title" content="Game Review: learn from your chess games">
+<meta property="og:description" content="See your mistakes, practise them and learn openings. Free.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<script>try{if(localStorage.getItem('siteTheme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
 <style>
 :root{--bg:#0e1116;--card:#171c24;--soft:#202733;--text:#edf0f5;--mut:#929dad;--line:#2b3442;--acc:#2dd4a7}
 *{box-sizing:border-box}
@@ -23,20 +28,20 @@ textarea{width:100%;height:110px;margin:8px 0}
 details{margin-top:10px}summary{cursor:pointer;color:var(--mut)}
 #games{max-height:280px;overflow:auto;margin-top:10px;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
 #games button{text-align:left}
-#games button.on,#moves button.on,.tabs button.on{border-color:var(--acc);background:#173d34}
+#games button.on,#moves button.on,.tabs button.on{border-color:var(--acc);background:var(--tint)}
 #review{display:grid;gap:16px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
 @media(max-width:820px){#review{grid-template-columns:minmax(0,1fr)}}
 [hidden]{display:none!important}
 .boardwrap{position:relative;flex:1;min-width:0}
 .boardrow{display:flex;gap:7px}
-#bar{width:16px;background:#080a0d;border-radius:5px;overflow:hidden;display:flex;flex-direction:column-reverse}
+#bar{width:16px;background:var(--well);border-radius:5px;overflow:hidden;display:flex;flex-direction:column-reverse}
 #bar.flip{flex-direction:column}
 #fill{background:#f1f3f5;height:50%;transition:height .35s}
 #board{width:100%;aspect-ratio:1;display:block;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none;border-radius:6px;cursor:pointer;touch-action:manipulation}
-.promo-overlay{position:absolute;inset:0;background:#080a0dcc;backdrop-filter:blur(3px);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:10}
+.promo-overlay{position:absolute;inset:0;background:var(--well)cc;backdrop-filter:blur(3px);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:10}
 .promo-choices{display:flex;gap:10px}
 .promo-choices button{width:64px;height:64px;padding:6px;display:flex;align-items:center;justify-content:center;background:var(--card);border:2px solid var(--acc);border-radius:12px}
-.promo-choices button:hover{background:#173d34;transform:scale(1.06)}
+.promo-choices button:hover{background:var(--tint);transform:scale(1.06)}
 .nm{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;font-weight:600}
 .nm small{color:var(--mut);font-weight:400;overflow-wrap:anywhere;text-align:right}
 .controls{margin-top:10px}
@@ -53,11 +58,11 @@ table{width:100%;border-collapse:collapse}td,th{padding:4px;text-align:center;bo
 .ecard .who{font-weight:700;overflow-wrap:anywhere}.ecard .big{font-size:34px;font-weight:800;line-height:1.1;margin:6px 0 2px;color:var(--acc)}
 .ecard .range{font-size:13px;color:var(--mut)}
 .ecard dl{display:grid;grid-template-columns:auto auto;gap:3px 12px;margin:10px 0 0;font-size:13px}.ecard dt{color:var(--mut)}.ecard dd{margin:0;text-align:right}
-.ecard .vs{margin-top:10px;font-size:13px;padding:6px 9px;border-radius:8px;background:#0e1116}
+.ecard .vs{margin-top:10px;font-size:13px;padding:6px 9px;border-radius:8px;background:var(--well)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .stat{background:var(--soft);border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:28px}
 #lines button{display:block;width:100%;text-align:left;margin-bottom:6px}
-#graph{width:100%;height:110px;background:#080a0d;cursor:pointer;display:block;border-radius:8px}
+#graph{width:100%;height:110px;background:var(--well);cursor:pointer;display:block;border-radius:8px}
 .mut{color:var(--mut)}
 progress{width:100%;accent-color:var(--acc);margin-top:8px}
 button,#games button{transition:background-color .2s,border-color .2s,transform .12s,opacity .2s}
@@ -94,7 +99,7 @@ button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation
 @media(max-width:600px){body{padding-bottom:calc(136px + env(safe-area-inset-bottom))}#slider{min-height:40px}.nav{row-gap:2px!important;padding-top:4px!important}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chips button{padding:5px 10px;min-width:44px}
-.chips button.on{background:#173d34;border-color:var(--acc)}
+.chips button.on{background:var(--tint);border-color:var(--acc)}
 .line{padding:9px 0;border-bottom:1px solid var(--line);margin-bottom:6px}
 @media(max-width:600px){.chips button{min-height:40px}}
 #bar,#bar.flip{position:relative;width:36px;flex:none}
@@ -109,20 +114,20 @@ button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation
 #games .day{grid-column:1/-1;margin:8px 0 0;font-size:13px;color:var(--mut);font-weight:600}
 .glist .game{display:flex;flex-direction:column;gap:8px;padding:11px 12px;border-left:5px solid #64748b;min-width:0}
 .glist .game.win{border-left-color:#35c46a}.glist .game.loss{border-left-color:#f05252}.glist .game.draw{border-left-color:#d6a928}
-.glist .game.on{background:#173d34;box-shadow:inset 0 0 0 1px var(--acc);border-top-color:var(--acc);border-right-color:var(--acc);border-bottom-color:var(--acc)}
+.glist .game.on{background:var(--tint);box-shadow:inset 0 0 0 1px var(--acc);border-top-color:var(--acc);border-right-color:var(--acc);border-bottom-color:var(--acc)}
 .ghead{display:flex;align-items:center;gap:8px}.ghead strong{flex:1;min-width:0;overflow-wrap:anywhere}.ghead .mut{font-size:12px}
 .result{font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;background:#64748b;color:#fff;min-width:42px;text-align:center}
 .win .result{background:#35c46a;color:#06210f}.loss .result{background:#f05252;color:#2b0505}.draw .result{background:#d6a928;color:#241b00}
-.facts{display:flex;flex-wrap:wrap;gap:5px}.facts span{font-size:12px;padding:2px 7px;border-radius:5px;background:#0e1116}
+.facts{display:flex;flex-wrap:wrap;gap:5px}.facts span{font-size:12px;padding:2px 7px;border-radius:5px;background:var(--well)}
 .gopen{font-size:13px;color:var(--mut)}
 @media(max-width:600px){#games{max-height:55vh}}
-.alert{border:1px solid #d99a1e;background:#3a2a0b;border-radius:10px;padding:10px;margin-bottom:10px}
-.alert>strong{color:#ffd166}.alert details{margin-top:8px}.alert p{margin:6px 0}
+.alert{border:1px solid #d99a1e;background:var(--warnbg);border-radius:10px;padding:10px;margin-bottom:10px}
+.alert>strong{color:var(--warn)}.alert details{margin-top:8px}.alert p{margin:6px 0}
 .alert summary{display:flex;align-items:center;gap:8px;color:var(--text)}.alert summary span:first-child{flex:1}
-.whybtn{border:1px solid #d99a1e;border-radius:8px;padding:3px 10px;color:#ffd166;font-size:13px;white-space:nowrap}
+.whybtn{border:1px solid #d99a1e;border-radius:8px;padding:3px 10px;color:var(--warn);font-size:13px;white-space:nowrap}
 .menu{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px}
 .menu button{flex:1;border:0;background:transparent;font-weight:600;padding:10px 8px;display:flex;align-items:center;justify-content:center;gap:8px}
-.menu button[aria-selected="true"]{background:#173d34;color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.menu button[aria-selected="true"]{background:var(--tint);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .count{font-size:12px;min-width:22px;padding:1px 7px;border-radius:999px;background:var(--soft);color:var(--mut)}
 .menu button[aria-selected="true"] .count{background:var(--acc);color:#06231a}
 #savedView h2{margin:0 0 4px;font-size:18px}
@@ -133,7 +138,7 @@ button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation
 .empty{padding:26px 10px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
 .sbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.sbar input{flex:1;min-width:160px}
 @media(max-width:600px){#saved{grid-template-columns:minmax(0,1fr)}}
-.facts span.done{background:#173d34;color:var(--acc)}
+.facts span.done{background:var(--tint);color:var(--acc)}
 .plist{margin-bottom:14px}.plist h3{font-size:15px;margin:4px 0 8px}.plist button{display:block;width:100%;text-align:left;margin-bottom:6px;border-left:4px solid #d99a1e}
 .insights{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
 .insights h3{margin:0 0 8px;font-size:15px;color:var(--acc)}
@@ -141,12 +146,12 @@ button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation
 .istat{background:var(--card);padding:8px 10px;border-radius:8px;font-size:13px}
 .istat strong{display:block;font-size:18px;color:var(--text)}
 .ibadges{display:flex;flex-wrap:wrap;gap:6px}
-.ibadge{font-size:12px;padding:4px 9px;border-radius:999px;background:#3a2a0b;border:1px solid #d99a1e;color:#ffd166}
+.ibadge{font-size:12px;padding:4px 9px;border-radius:999px;background:var(--warnbg);border:1px solid #d99a1e;color:var(--warn)}
 .user-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
-.user-pill{background:#173d34;border:1px solid var(--acc);color:var(--acc);padding:7px 12px;border-radius:10px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.user-pill{background:var(--tint);border:1px solid var(--acc);color:var(--acc);padding:7px 12px;border-radius:10px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .user-pill button{padding:2px 6px;font-size:12px;background:transparent;border:0;color:var(--mut)}
 .user-pill button:hover{color:var(--text)}
-.action-box{background:#0e1116;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.action-box{background:var(--well);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
 .action-box-title{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);font-weight:700}
 
 /* Captured Pieces & Material Bar */
@@ -157,17 +162,17 @@ button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation
 .cap-grp svg{width:16px;height:16px;margin-left:-4px;overflow:visible}
 .cap-grp.black-cap svg{filter:drop-shadow(0 0 1px #edf0f5) drop-shadow(0 0 0.6px #edf0f5)}
 .cap-grp svg:first-child{margin-left:0}
-.mat-adv{font-size:12px;font-weight:700;color:var(--acc);background:#173d34;padding:1px 6px;border-radius:6px}
+.mat-adv{font-size:12px;font-weight:700;color:var(--acc);background:var(--tint);padding:1px 6px;border-radius:6px}
 
 /* Opening Explorer & Blunder Deck */
 .subtabs{display:flex;gap:6px;margin:12px 0 8px;border-bottom:1px solid var(--line);padding-bottom:8px;flex-wrap:wrap}
 .subtabs button{padding:7px 12px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
-.subtabs button.on{border-color:var(--acc);background:#173d34;color:var(--acc)}
+.subtabs button.on{border-color:var(--acc);background:var(--tint);color:var(--acc)}
 .op-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 .op-table th{color:var(--mut);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
 .op-table td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
 .op-table td.num,.op-table th.num{text-align:right;font-variant-numeric:tabular-nums}
-.wdl-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#0e1116;min-width:70px}
+.wdl-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--well);min-width:70px}
 .wdl-w{background:#35c46a}.wdl-d{background:#d6a928}.wdl-l{background:#f05252}
 
 /* Blunder Deck Card */
@@ -178,13 +183,13 @@ button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation
 .deck-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 @keyframes shakeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .deck-shake{animation:shakeX .28s ease-in-out}
-.deck-alert{background:#3a1619;border:1px solid #f05252;color:#ff9e9e;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;text-align:center;margin-top:8px}
-.deck-explain{background:#0e1116;border:1px solid var(--acc);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.45;text-align:left}
+.deck-alert{background:var(--badbg);border:1px solid #f05252;color:var(--bad);padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;text-align:center;margin-top:8px}
+.deck-explain{background:var(--well);border:1px solid var(--acc);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.45;text-align:left}
 .deck-explain strong{color:var(--acc);display:block;margin-bottom:4px}
-.srs-badge{font-size:12px;padding:3px 8px;border-radius:999px;background:#173d34;color:var(--acc);border:1px solid var(--acc)}
+.srs-badge{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--tint);color:var(--acc);border:1px solid var(--acc)}
 
 /* FEN / Board Editor Modal */
-.modal-backdrop{position:fixed;inset:0;background:#080a0de0;backdrop-filter:blur(4px);z-index:50;display:flex;align-items:center;justify-content:center;padding:12px}
+.modal-backdrop{position:fixed;inset:0;background:var(--well)e0;backdrop-filter:blur(4px);z-index:50;display:flex;align-items:center;justify-content:center;padding:12px}
 .modal-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;max-width:520px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 20px 50px #000a}
 .editor-grid{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;margin:10px 0}
 @media(max-width:540px){.editor-grid{grid-template-columns:1fr}}
@@ -192,7 +197,7 @@ button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation
 .palette{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
 @media(min-width:541px){.palette{grid-template-columns:repeat(2,44px)}}
 .palette button{padding:4px;min-height:42px;display:flex;align-items:center;justify-content:center}
-.palette button.on{border-color:var(--acc);background:#173d34}
+.palette button.on{border-color:var(--acc);background:var(--tint)}
 .drag-ghost{position:fixed;pointer-events:none;z-index:100;transform:translate(-50%,-50%) scale(1.15);filter:drop-shadow(0 6px 10px #0008)}
 
 /* Collapsible Top Drawer for Game Loading & Saved Menu */
@@ -207,34 +212,34 @@ button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation
 
 /* Interactive Evaluation Graph Tooltip & Key Moments Strip */
 .graph-wrap{position:relative;margin-top:6px}
-.graph-tip{position:absolute;top:6px;transform:translateX(-50%);background:#080a0df2;border:1px solid var(--acc);color:var(--text);padding:4px 8px;border-radius:7px;font-size:12px;font-weight:600;pointer-events:none;white-space:nowrap;z-index:4;box-shadow:0 4px 12px #0009}
+.graph-tip{position:absolute;top:6px;transform:translateX(-50%);background:var(--well)f2;border:1px solid var(--acc);color:var(--text);padding:4px 8px;border-radius:7px;font-size:12px;font-weight:600;pointer-events:none;white-space:nowrap;z-index:4;box-shadow:0 4px 12px #0009}
 .moments-box{margin-bottom:12px}
 .moments-title{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);font-weight:700;margin-bottom:6px}
 .moments-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
 .moment-chip{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:7px 9px;text-align:left;display:flex;flex-direction:column;gap:2px}
-.moment-chip:hover{border-color:var(--acc);background:#173d34}
+.moment-chip:hover{border-color:var(--acc);background:var(--tint)}
 .moment-chip .m-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
 .moment-chip .m-move{font-size:14px;font-weight:700;color:var(--text)}
 .moment-chip .m-sub{font-size:11px;color:var(--mut)}
 
 
 /* Chess.com-style Virtual Coach, Phase Grades & Tablebase */
-.coach-box{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,#18222f,#141b24);border:1px solid #2d3e52;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 6px 18px #0004}
+.coach-box{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 6px 18px #0004}
 .coach-body{flex:1;min-width:0}
 .coach-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
 .coach-badge{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:.4px}
 .sq-link{color:var(--acc);font-weight:700;text-decoration:underline dotted;cursor:pointer;padding:0 2px;border-radius:4px}
-.sq-link:hover{background:#173d34}
+.sq-link:hover{background:var(--tint)}
 .coach-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .coach-actions button{padding:5px 10px;font-size:13px;min-height:34px}
-.tb-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px;background:#1e293b;border:1px solid #38bdf8;color:#7dd3fc;margin-bottom:8px}
+.tb-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px;background:var(--note);border:1px solid #38bdf8;color:var(--info);margin-bottom:8px}
 .phase-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .phase-card{background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:8px 6px;text-align:center}
 .phase-card .p-name{font-size:11px;text-transform:uppercase;color:var(--mut);font-weight:700;letter-spacing:.4px}
 .phase-card .p-grade{font-size:14px;font-weight:800;margin:3px 0}
 .phase-card .p-acc{font-size:12px;color:var(--mut)}
-.story-banner{background:#13232c;border-left:4px solid var(--acc);padding:10px 12px;border-radius:10px;margin-bottom:12px;font-size:14px;line-height:1.45}
-.adj-acc{display:inline-block;margin-top:6px;padding:4px 9px;border-radius:7px;background:#173d34;border:1px solid var(--acc);color:var(--acc);font-size:13px;font-weight:700}
+.story-banner{background:var(--note);border-left:4px solid var(--acc);padding:10px 12px;border-radius:10px;margin-bottom:12px;font-size:14px;line-height:1.45}
+.adj-acc{display:inline-block;margin-top:6px;padding:4px 9px;border-radius:7px;background:var(--tint);border:1px solid var(--acc);color:var(--acc);font-size:13px;font-weight:700}
 
 body.inOpenings #review,body.awayReview #review,body.awayReview #elo{display:none}
 #obBoard *,#board *{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -243,9 +248,9 @@ body.inOpenings #review,body.awayReview #review,body.awayReview #elo{display:non
 #openingsView h2{margin:0 0 4px;font-size:18px}
 .obcards{display:grid;gap:9px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:12px}
 .obcard{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px;border-left:5px solid #e8ebdf;min-width:0}
-.obcard.b{border-left-color:#5b6472}.obcard.on{background:#173d34;box-shadow:inset 0 0 0 1px var(--acc)}
+.obcard.b{border-left-color:#5b6472}.obcard.on{background:var(--tint);box-shadow:inset 0 0 0 1px var(--acc)}
 .obcard strong{font-size:16px}.obcard .mut{font-size:13px}
-.obprog{height:6px;border-radius:9px;background:#0e1116;overflow:hidden}.obprog i{display:block;height:100%;background:var(--acc)}
+.obprog{height:6px;border-radius:9px;background:var(--well);overflow:hidden}.obprog i{display:block;height:100%;background:var(--acc)}
 .obdaily{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:12px;padding:12px;margin-top:12px;border-left:5px solid var(--acc)}
 .repbox{background:var(--soft);border-left:5px solid var(--acc);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px;line-height:1.45}
 .repbox.off{border-left-color:#f08c00}.repbox strong{display:block;margin-bottom:2px}.repbox .row{margin-top:8px}
@@ -257,11 +262,11 @@ body.inOpenings #review,body.awayReview #review,body.awayReview #elo{display:non
 #obBoard{width:100%;aspect-ratio:1;display:block;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none;border-radius:6px;cursor:pointer;touch-action:manipulation}
 .obnav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
 .oblines{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.oblines button{font-size:14px}
-.oblines button.on{border-color:var(--acc);background:#173d34}
+.oblines button.on{border-color:var(--acc);background:var(--tint)}
 .obmode{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}.obmode button{flex:1;min-width:110px}
 .obmode button.on{background:var(--acc);border-color:var(--acc);color:#06231a;font-weight:700}
 #obMoves{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}#obMoves button{padding:5px 9px;font-size:14px}
-#obMoves button.on{border-color:var(--acc);background:#173d34}#obMoves button.mine{font-weight:700}
+#obMoves button.on{border-color:var(--acc);background:var(--tint)}#obMoves button.mine{font-weight:700}
 #obMoves button.hidden{color:transparent;text-shadow:0 0 8px #929dad80}
 #obQuiz.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,1100px);z-index:40;max-height:40vh;overflow:auto;border-radius:14px 14px 0 0;border:1px solid var(--acc);border-bottom:0;box-shadow:0 -8px 24px #000b}
 body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
@@ -279,26 +284,76 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
 .obscore{font-size:26px;font-weight:800;color:var(--acc);margin:6px 0;outline:none}
 @media (max-width:600px){#user-email{display:none}}
 .obvar{font-weight:700;color:#2dd4a7;margin:4px 0}
+
+/* ---------- friendly theme ---------- */
+:root{--bg:#f7f3ea;--card:#fffdf8;--soft:#f1ece0;--text:#26312c;--mut:#66716b;--line:#e2dac8;--acc:#1f8a63;--onacc:#fff;
+  --tint:#dcf0e5;--well:#ebe5d7;--warnbg:#fdf0cf;--warn:#7a5200;--badbg:#fde4e1;--bad:#a3261b;--note:#e8f1ee;--info:#0b5e86;--shadow:0 6px 24px #5a4a2014;color-scheme:light}
+:root[data-theme="dark"]{--bg:#14181c;--card:#1d242a;--soft:#273039;--text:#f0f2ee;--mut:#a3aeaa;--line:#34404a;--acc:#4fd1a1;--onacc:#06231a;
+  --tint:#1c4033;--well:#10151a;--warnbg:#3a2a0b;--warn:#ffd166;--badbg:#3a1619;--bad:#ff9e9e;--note:#172a2e;--info:#7dd3fc;--shadow:0 8px 28px #0005;color-scheme:dark}
+body{background:var(--bg);font-family:Nunito,system-ui,sans-serif;font-size:16px}
+section{border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+input,select,button,textarea{border-radius:14px}
+button{font-weight:700}
+.primary{color:var(--onacc)}
+.menu{border-radius:18px;box-shadow:var(--shadow)}.menu button[aria-selected="true"],#toggleTopDrawer{border-radius:14px}
+.menu button[aria-selected="true"] .count{color:var(--onacc)}
+h1{font-size:28px;font-weight:800}
+.logo{display:inline-grid;place-items:center;width:42px;height:42px;margin-right:10px;border-radius:14px;background:var(--acc);color:var(--onacc);font-size:28px;vertical-align:-8px}
+.obmode button.on{color:var(--onacc)}
+:root:not([data-theme="dark"]) .brilliant{color:#0b7f7a}:root:not([data-theme="dark"]) .great{color:#1d5fc4}
+:root:not([data-theme="dark"]) .best,:root:not([data-theme="dark"]) .excellent{color:#23772a}:root:not([data-theme="dark"]) .good{color:#56761f}
+:root:not([data-theme="dark"]) .book{color:#85603a}:root:not([data-theme="dark"]) .inaccuracy{color:#8a6a00}
+:root:not([data-theme="dark"]) .mistake{color:#b25600}:root:not([data-theme="dark"]) .miss{color:#b8325a}:root:not([data-theme="dark"]) .blunder{color:#c02a2a}
+:root:not([data-theme="dark"]) .obvar{color:var(--acc)}
+.welcome{text-align:center;padding:30px 18px}
+.welcome h2{margin:0 auto 8px;font-size:clamp(26px,5vw,38px);line-height:1.15;max-width:620px;font-weight:800}
+.welcome p{margin:0 auto;max-width:560px;color:var(--mut)}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0;text-align:left}
+.feature{display:block;text-align:left;font-weight:400;background:var(--soft);border-radius:16px;padding:14px}
+.feature:hover{border-color:var(--acc);transform:translateY(-2px);box-shadow:var(--shadow)}
+.feature em{font-style:normal;color:var(--acc)}
+.link{border:0;background:none;padding:0;color:var(--acc);text-decoration:underline;font-weight:700;min-height:0!important}
+.feature span,.feature strong,.feature small{pointer-events:none}
+.feature span{font-size:26px}.feature strong{display:block;margin:4px 0}.feature small{color:var(--mut);font-size:14px}
+@media(max-width:700px){.welcome{padding:20px 14px}.features{grid-template-columns:1fr;gap:6px;margin:14px 0}
+  .feature{padding:10px 12px;display:grid;grid-template-columns:36px 1fr;align-items:center}.feature span{grid-row:span 2;font-size:22px}.feature strong{margin:0}}
+#bar{background:#3a4046}
+/* on the home screen only the welcome cards show; everything else opens after a choice */
+body:has(#welcome:not([hidden])) :is(.menu-bar-wrap,#collapsedMenuBar,#loadView,#savedView,#openingsView,#review,#elo){display:none!important}
+header h1{cursor:pointer}
+/* tools that need loaded games stay out of the way until there are some */
+#games:empty~.scantools{display:none}
 </style>
 </head>
 <body>
 <main>
 <header>
-  <div><h1>♞ Game <span>Review</span></h1><div class="mut">Personal Chess.com analysis, blunder practice &amp; study insights.</div></div>
+  <div><h1 id="home" role="button" tabindex="0" title="Back to the start page"><span class="logo" aria-hidden="true">♞</span>Game <span>Review</span></h1><div class="mut">Learn something from every game you play.</div></div>
   <div class="row">
+    <button type="button" id="themeToggle"></button>
     <button type="button" id="soundToggle" aria-label="Toggle sound">🔊 Sound: on</button>
     <div id="auth-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
       <span id="user-email" class="mut" style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
-      <button type="button" id="open-auth-btn" onclick="openAuthModal()">Sign In / Sync</button>
+      <button type="button" id="open-auth-btn" onclick="openAuthModal()">Sign in</button>
       <button type="button" id="sync-now-btn" onclick="syncNow()" style="display:none;">↻ Sync</button>
       <button type="button" id="sign-out-btn" onclick="signOutUser()" style="display:none;">Sign Out</button>
     </div>
   </div>
 </header>
+<section id="welcome" class="welcome" hidden>
+  <h2>Find out why you won, and why you lost</h2>
+  <p>Free game review for every level. Pick where to start, or <button type="button" id="tryExample" class="link">try an example game</button>.</p>
+  <div class="features">
+    <button type="button" class="feature" id="goReview"><span aria-hidden="true">🔍</span><strong>Review your games <em aria-hidden="true">→</em></strong><small>Every move checked by Stockfish, with your mistakes explained.</small></button>
+    <button type="button" class="feature" id="goPractise"><span aria-hidden="true">🎯</span><strong>Practise your mistakes <em aria-hidden="true">→</em></strong><small>Your own blunders become puzzles, so you stop repeating them.</small></button>
+    <button type="button" class="feature" id="tryOpenings"><span aria-hidden="true">📖</span><strong>Learn openings <em aria-hidden="true">→</em></strong><small>Step through each line with a reason for every move.</small></button>
+  </div>
+  <p style="margin-top:14px;font-size:14px">No account needed. Your games are analysed on your own device.</p>
+</section>
 <div class="menu-bar-wrap">
   <nav class="menu" role="tablist" aria-label="Choose games">
-    <button type="button" role="tab" id="menuLoad" aria-selected="true" aria-controls="loadView">Chess.com Games</button>
-    <button type="button" role="tab" id="menuSaved" aria-selected="false" aria-controls="savedView">Saved &amp; Insights <span class="count" id="savedCount">0</span></button>
+    <button type="button" role="tab" id="menuLoad" aria-selected="true" aria-controls="loadView">My games</button>
+    <button type="button" role="tab" id="menuSaved" aria-selected="false" aria-controls="savedView">Saved <span class="count" id="savedCount">0</span></button>
     <button type="button" role="tab" id="menuOpenings" aria-selected="false" aria-controls="openingsView">Openings</button>
   </nav>
   <button type="button" id="toggleTopDrawer" aria-expanded="true" title="Collapse or expand game menu">▲ Hide menu</button>
@@ -310,8 +365,8 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
 <section id="loadView" role="tabpanel" aria-labelledby="menuLoad">
   <form id="userForm" class="row">
     <div id="userInputWrap" class="row" style="flex:1">
-      <input id="user" placeholder="Your Chess.com username" autocapitalize="none" autocorrect="off" required>
-      <button class="primary" type="submit">Load games</button>
+      <input id="user" placeholder="Your Chess.com username" aria-label="Chess.com username" autocapitalize="none" autocorrect="off" required>
+      <button class="primary" type="submit">Show my games</button>
     </div>
     <div id="userLockedWrap" class="user-bar" hidden>
       <span class="user-pill"><span>♟ <strong id="lockedUserText"></strong></span><button type="button" id="changeUser" title="Change username">✎</button></span>
@@ -320,19 +375,19 @@ body.inOpenings.quizBar{padding-bottom:var(--qbar,0px)}
     </div>
   </form>
   <div id="games" class="glist"></div>
+  <div class="scantools">
   <div class="row" style="margin-top:8px">
-    <button type="button" id="openFenEditor">♟ Setup FEN / Board Editor</button>
-  </div>
-  <div class="row" style="margin-top:8px">
-    <button type="button" id="scanStart" class="primary">!! Scan all games for brilliant moves</button>
+    <button type="button" id="scanStart" class="primary">✨ Find my brilliant moves</button>
     <select id="scanDepth" aria-label="Scan depth"><option value="13" selected>Scan depth 13</option><option value="18">Scan depth 18 (much slower)</option></select>
     <button type="button" id="scanStop" hidden>Stop scan</button>
   </div>
   <progress id="scanProg" value="0" max="1" hidden style="width:100%"></progress>
   <p id="scanStatus" class="mut" role="status" style="margin:6px 0"></p>
   <div id="scanResults" style="max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px"></div>
-  <details><summary>Import PGN or Chess.com JSON file</summary>
-    <p class="mut" style="margin:6px 0">Open a .pgn / .json file or paste a PGN below.</p>
+  </div>
+  <details><summary>More ways to add a game</summary>
+    <div class="row" style="margin-top:8px"><button type="button" id="openFenEditor">♟ Set up a position</button></div>
+    <p class="mut" style="margin:6px 0">Open a game file (.pgn or .json), or paste a game in PGN format.</p>
     <input type="file" id="file" accept=".pgn,.json,.txt" aria-label="Game file">
     <textarea id="pgn" placeholder="Paste PGN here…" aria-label="PGN"></textarea>
     <button type="button" id="usePgn">Open PGN</button>
@@ -972,7 +1027,7 @@ function openPosition(fen,flip,known){
   ply=0;flipped=flip;
   clearTry();showTab('engine');$('opening').textContent='Custom FEN Position';$('repBox').hidden=true;
   reviewHome=activeMenuTab;document.body.classList.remove('awayReview');
-  $('review').hidden=false;$('elo').hidden=true;$('summary').replaceChildren();$('analyze').textContent='Analyze position';say('');
+  $('review').hidden=false;$('welcome').hidden=true;$('elo').hidden=true;$('summary').replaceChildren();$('analyze').textContent='Analyze position';say('');
   $('side').value=known||c.turn();setGameControls(false);
   restoreSaved();
   if(!topDrawerOpen)setTopDrawer(false);
@@ -992,7 +1047,7 @@ function openPGN(pgn,flip,known){
   stopLive();stopPlay();G={head,moves,fens,pgn,evals:[],rev:[],principles:[],book:bookPlies(moves)};ply=0;flipped=flip;
   clearTry();showTab('summary');$('opening').textContent=openingName(head,moves);
   reviewHome=activeMenuTab;document.body.classList.remove('awayReview');
-  $('review').hidden=false;$('elo').hidden=true;$('summary').replaceChildren();$('analyze').textContent='Analyze game';say('');
+  $('review').hidden=false;$('welcome').hidden=true;$('elo').hidden=true;$('summary').replaceChildren();$('analyze').textContent='Analyze game';say('');
   const name=$('user').value.trim().toLowerCase(),is=n=>!!name&&(n||'').toLowerCase()===name;
   $('side').value=known||(is(head.White)?'w':is(head.Black)?'b':'');
   if(!known&&$('side').value)flipped=$('side').value==='b';
@@ -1296,6 +1351,107 @@ function strategicPlan(c,m,side,pv){
   return plans;
 }
 
+/* ---------- Ideas behind a move: each one is checked on the board before it is mentioned ---------- */
+const mateInOne=fen=>{
+  const t=new Chess(fen);
+  return t.moves({verbose:true}).find(x=>{t.move(x);const mate=t.in_checkmate();t.undo();return mate})||null;
+};
+/* would "by" win material by taking what stands on sq? */
+function canWinPiece(fen,sq,by){
+  const c=new Chess(fen),p=c.get(sq);
+  if(!p||p.color===by||p.type==='k')return false;
+  const hits=attackers(fen,sq,by);
+  if(!hits.length)return false;
+  return !attackers(fen,sq,p.color).length||hits.some(q=>c.get(q).type!=='k'&&VAL[c.get(q).type]<VAL[p.type]);
+}
+/* the enemy knight, bishop, rook or queen on sq is lost whatever its owner replies */
+function isTrapped(fen,sq,by){
+  const c=new Chess(fen),p=c.get(sq);
+  if(c.turn()===by||c.in_check()||!canWinPiece(fen,sq,by))return false;
+  return c.moves({verbose:true}).every(r=>{
+    const t=new Chess(fen);t.move(r);
+    const recap=attackers(t.fen(),r.to,by).length>0,got=r.captured?VAL[r.captured]:0;
+    /* a capture only makes up for the piece if it still gains enough after a recapture */
+    if(r.captured&&got-(recap?VAL[r.piece]:0)>=VAL[p.type])return false;
+    /* a reply that throws away as much as the trapped piece does not save anything */
+    if(r.from!==sq&&recap&&VAL[r.piece]-got>=VAL[p.type])return true;
+    return canWinPiece(t.fen(),r.from===sq?r.to:sq,by);
+  });
+}
+/* pieces the bishop, rook or queen on "from" pins against a king or a more valuable piece */
+function pinsFrom(c,from){
+  const p=c.get(from),out=[];
+  if(!p||!'brq'.includes(p.type))return out;
+  const dirs=[...(p.type!=='r'?[[1,1],[1,-1],[-1,1],[-1,-1]]:[]),...(p.type!=='b'?[[1,0],[-1,0],[0,1],[0,-1]]:[])];
+  for(const [df,dr] of dirs){
+    let f=from.charCodeAt(0)-97+df,r=+from[1]+dr,first=null;
+    for(;f>=0&&f<8&&r>=1&&r<=8;f+=df,r+=dr){
+      const sq='abcdefgh'[f]+r,q=c.get(sq);
+      if(!q)continue;
+      if(q.color===p.color)break;
+      if(!first){if(q.type==='k')break;first={sq,type:q.type};continue}
+      if(q.type==='k'||(VAL[q.type]>VAL[first.type]&&VAL[q.type]>VAL[p.type]))out.push({...first,to:q.type});
+      break;
+    }
+  }
+  return out;
+}
+/* how many of "by"'s pieces aim at the squares around the other king */
+function kingAttackers(fen,by){
+  const c=new Chess(fen),foe=by==='w'?'b':'w',set=new Set();
+  let king=null;
+  for(const f of 'abcdefgh')for(let r=1;r<=8;r++){const p=c.get(f+r);if(p&&p.type==='k'&&p.color===foe)king=f+r}
+  if(!king)return set;
+  for(let df=-1;df<=1;df++)for(let dr=-1;dr<=1;dr++){
+    const f=king.charCodeAt(0)-97+df,r=+king[1]+dr;
+    if(f<0||f>7||r<1||r>8||(!df&&!dr))continue;
+    const sq='abcdefgh'[f]+r,t=new Chess(fen),occ=t.get(sq);
+    if(occ&&occ.color===by)continue;
+    if(!occ)t.put({type:'n',color:foe},sq);
+    for(const q of attackers(t.fen(),sq,by))if(!'pk'.includes(c.get(q)?.type))set.add(q);
+  }
+  return set;
+}
+function moveIdeas(fen,uci){
+  const c=new Chess(fen),side=c.turn(),foe=side==='w'?'b':'w',them=SIDE[foe],wasCheck=c.in_check();
+  const m=c.move(toMove(uci));
+  if(!m||c.in_checkmate())return [];
+  const after=c.fen(),out=[];
+  /* checkmate: stopping one, and threatening one */
+  if(!wasCheck){
+    const theirs=mateInOne(withTurn(fen,foe));
+    if(theirs&&!mateInOne(after))out.push(`It stops ${them}'s threat of checkmate with ${theirs.san}.`);
+  }
+  if(!c.in_check()){
+    const ours=mateInOne(withTurn(after,side));
+    if(ours&&!c.moves().every(x=>{const t=new Chess(after);t.move(x);return !mateInOne(t.fen())}))out.push(`It threatens checkmate with ${ours.san} next move.`);
+  }
+  /* a trapped piece */
+  for(const f of 'abcdefgh')for(let r=1;r<=8;r++){
+    const sq=f+r,p=c.get(sq);
+    if(p&&p.color===foe&&'nbrq'.includes(p.type)&&!(!wasCheck&&canWinPiece(withTurn(fen,side),sq,side))&&isTrapped(after,sq,side))
+      out.push(`It traps ${them}'s ${NAME[p.type]} on ${sq}: there is no way to save it.`);
+  }
+  for(const x of pinsFrom(c,m.to))if(x.type!=='p')out.push(`It pins ${them}'s ${NAME[x.type]} on ${x.sq} to the ${NAME[x.to]}.`);
+  /* an attack uncovered by moving out of the way */
+  if(!wasCheck&&!ROOK[m.from+m.to]){
+    const old=withTurn(fen,side);
+    for(const f of 'abcdefgh')for(let r=1;r<=8;r++){
+      const sq=f+r,p=c.get(sq);
+      if(!p||p.color!==foe||'pk'.includes(p.type)||!canWinPiece(after,sq,side))continue;
+      const before=attackers(old,sq,side);
+      const uncovered=attackers(after,sq,side).find(q=>q!==m.to&&!before.includes(q));
+      if(uncovered)out.push(`Moving out of the way uncovers an attack by the ${NAME[c.get(uncovered).type]} on ${uncovered} against ${them}'s ${NAME[p.type]} on ${sq}.`);
+    }
+  }
+  if(m.piece==='p'&&!m.promotion&&m.to[1]===(side==='w'?'7':'2')&&new Chess(withTurn(after,side)).moves({square:m.to,verbose:true}).some(x=>x.promotion))
+    out.push('The pawn now threatens to promote on the next move.');
+  const now=kingAttackers(after,side);
+  if(now.size>=3&&now.has(m.to)&&now.size>kingAttackers(fen,side).size)
+    out.push(`It adds to the attack on ${them}'s king: ${now.size} pieces now aim at the squares around it.`);
+  return out;
+}
+
 /* The reasons a move is the engine's choice. Shared by the game review and the Blunder Deck.
    o.ev = engine result before the move, o.after = position after the move that was actually played,
    o.threat = square of the piece the opponent's best reply would have captured. */
@@ -1306,10 +1462,7 @@ function bestMoveReasons(fen,uci,side,o={}){
   const why=[];
   if(c.in_checkmate()){why.push('It delivers checkmate.');return {m,why}}
   if(ev?.mate!=null&&ev.mate*s>0)why.push(`It starts a forced checkmate in ${Math.abs(ev.mate)}.`);
-  /* a checkmate threat that this move stops */
-  const mateIn1=f=>{const t=new Chess(f);return t.moves({verbose:true}).find(x=>{const u=new Chess(f);u.move(x);return u.in_checkmate()})};
-  const threatMate=!c.in_check()&&mateIn1(withTurn(fen,foe)),stillMate=mateIn1(c.fen());
-  if(threatMate&&!stillMate)why.push(`It stops ${them}'s threat of checkmate with ${threatMate.san}.`);
+  why.push(...moveIdeas(fen,uci));
   if(m.captured){
     const free=!attackers(fen,m.to,foe).length;
     why.push(free?`It wins the undefended ${NAME[m.captured]} on ${m.to}.`
@@ -1377,6 +1530,10 @@ function explain(i){
       else if(c2.in_check())wrong.push(`${them} counters with check (${r.san}), seizing the initiative and forcing you onto the back foot.`);
       else if(!mateNote&&!(d&&d.diff<0))wrong.push(`${them}'s strongest reply is ${r.san}.`);
     }
+    if(r){
+      const ideas=moveIdeas(after,b.pv[0]);
+      if(ideas.length)wrong.push(`Look at what ${r.san} does. ${ideas.slice(0,2).join(' ')}`);
+    }
     if(d&&d.diff<0)wrong.push(`If play continues ${movesText(after,d.moves)}, ${tradeText(d)}.`);
     else if(!mateNote)wrong.push(`The engine's line shows no immediate loss of material, so ${played.san} is simply a weaker choice.`);
     if(!mateNote)wrong.push(`Your winning chances fall from about ${Math.round(winPct(a.cp*s))}% to ${Math.round(winPct(b.cp*s))}%.`);
@@ -1384,6 +1541,7 @@ function explain(i){
   const R=bestMoveReasons(before,a.best,side,{ev:a,after,threat,i});
   if(!R)return null;
   why.push(...R.why);
+  if(b.mate!=null&&b.mate*s<0&&!(a.mate!=null&&a.mate*s<0))why.unshift(`It avoids the forced checkmate in ${Math.abs(b.mate)} that ${played.san} allows.`);
   if(!why.length)why.push(`No single tactic decides it. With ${R.m.san} your winning chances stay near ${Math.round(winPct(a.cp*s))}%; after ${played.san} they are ${Math.round(winPct(b.cp*s))}%. Step through the line below to see the plan.`);
   return {san:R.m.san,wrong,why,line:lineOf(G.fens[i],a.pv||[])};
 }
@@ -2159,6 +2317,10 @@ function render(){
     head.append(badge,tagRight);
     body.append(head);
     body.append(richTextNode(gothamOpeningNote(v.label,m,ply-1,before,afterEv)));
+    if(!['inaccuracy','mistake','miss','blunder'].includes(v.label)){
+      const ideas=moveIdeas(G.fens[ply-1],m.from+m.to+(m.promotion||''));
+      if(ideas.length){const d=el('div',null,'why');d.append(el('strong','The idea'),richTextNode(' '+ideas.join(' ')));body.append(d)}
+    }
     if(!['best','brilliant','great','book'].includes(v.label)&&before.best){
       const betterLine=el('div',null,'mut');betterLine.style.marginTop='4px';
       betterLine.append(richTextNode((myError(ply-1)&&arrows?'Green arrow: best was ':'Best was ')+sanOf(G.fens[ply-1],before.best)));
@@ -3951,15 +4113,50 @@ document.addEventListener('keydown',e=>{
 });
 $('menuOpenings').onclick=()=>showMenu('openings');
 
+/* ---------- Welcome screen & theme ---------- */
+const EXAMPLE_PGN='[Event "The Opera Game"]\n[White "Paul Morphy"]\n[Black "Duke Karl and Count Isouard"]\n[Date "1858.??.??"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
+const hideWelcome=()=>{$('welcome').hidden=true};
+$('tryExample').onclick=()=>{
+  showMenu('load');
+  if(openPGN(EXAMPLE_PGN,false,'')){
+    say('Example game: Paul Morphy, Paris 1858. Press "Analyze game" to see every move explained.');
+    $('reviewStatus').hidden=false;
+    $('review').scrollIntoView({behavior:still.matches?'auto':'smooth'});
+  }
+};
+$('tryOpenings').onclick=()=>{hideWelcome();showMenu('openings');$('openingsView').scrollIntoView({behavior:still.matches?'auto':'smooth'})};
+$('userForm').addEventListener('submit',hideWelcome);
+const goHome=()=>{stopPlay();$('welcome').hidden=false;scrollTo(0,0)};
+$('home').onclick=goHome;
+$('home').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();goHome()}};
+$('goReview').onclick=()=>{
+  hideWelcome();showMenu('load');
+  $('userForm').scrollIntoView({block:'center',behavior:still.matches?'auto':'smooth'});
+  $('user').focus({preventScroll:true});
+};
+$('goPractise').onclick=()=>{
+  hideWelcome();showMenu('saved');showSubTab('subDeck');
+  $('savedView').scrollIntoView({behavior:still.matches?'auto':'smooth'});
+};
+function themeButton(){const d=document.documentElement.dataset.theme==='dark';$('themeToggle').textContent=d?'☀️ Light':'🌙 Dark';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',d?'#14181c':'#f7f3ea')}
+$('themeToggle').onclick=()=>{
+  const d=document.documentElement.dataset.theme!=='dark';
+  document.documentElement.dataset.theme=d?'dark':'';
+  try{localStorage.setItem('siteTheme',d?'dark':'light')}catch{}
+  themeButton();
+};
+themeButton();
+
 /* ---------- Startup ---------- */
 showSaved();
 let savedUser='';
 try{savedUser=localStorage.getItem('chessUser')||''}catch{}
+$('welcome').hidden=!!savedUser||readIndex().length>0;
 if(savedUser){
   setLockedUser(savedUser);
   fetchArchives(savedUser);
 }else{
-  say('Enter your Chess.com username above to load your games.');
+  say('');
 }
 try{
   if(localStorage.getItem('chessMenu')==='saved'&&readIndex().length)showMenu('saved');
@@ -3970,7 +4167,7 @@ window.addEventListener('beforeunload',()=>{stopScan();stopLineJob();stopJob();d
 </script>
 <!-- Sign In / Sign Up Modal -->
 <div id="auth-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1000; align-items:center; justify-content:center; font-family:sans-serif;">
-  <div style="background:#1e1e1e; color:#fff; padding:24px; border-radius:10px; width:320px; border:1px solid #333;">
+  <div style="background:var(--card); color:var(--text); padding:24px; border-radius:10px; width:320px; border:1px solid var(--line);">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
       <h3 style="margin:0;">Account &amp; Cloud Sync</h3>
       <button onclick="closeAuthModal()" style="background:none; border:none; color:#aaa; font-size:18px; cursor:pointer;">✕</button>
@@ -3983,12 +4180,12 @@ window.addEventListener('beforeunload',()=>{stopScan();stopLineJob();stopJob();d
 
     <div style="text-align:center; font-size:12px; color:#888; margin-bottom:12px;">or use email</div>
 
-    <input id="auth-email" type="email" placeholder="Email" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #444; background:#121212; color:#fff;" />
-    <input id="auth-password" type="password" placeholder="Password (min 6 chars)" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:14px; border-radius:6px; border:1px solid #444; background:#121212; color:#fff;" />
+    <input id="auth-email" type="email" placeholder="Email" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid var(--line); background:var(--soft); color:var(--text);" />
+    <input id="auth-password" type="password" placeholder="Password (min 6 chars)" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:14px; border-radius:6px; border:1px solid var(--line); background:var(--soft); color:var(--text);" />
 
     <div style="display:flex; gap:8px;">
       <button onclick="signInUser()" style="flex:1; padding:10px; cursor:pointer; border-radius:6px; border:none; background:#3b82f6; color:#fff; font-weight:bold;">Sign In</button>
-      <button onclick="signUpUser()" style="flex:1; padding:10px; cursor:pointer; border-radius:6px; border:1px solid #555; background:#2a2a2a; color:#fff;">Sign Up</button>
+      <button onclick="signUpUser()" style="flex:1; padding:10px; cursor:pointer; border-radius:6px; border:1px solid #555; background:var(--soft); color:var(--text);">Sign Up</button>
     </div>
 
     <p id="auth-msg" style="margin-top:12px; font-size:13px; color:#f87171; min-height:18px;"></p>
