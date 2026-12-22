@@ -1233,92 +1233,111 @@ function forkTargets(c,m){
   return names;
 }
 function strategicPlan(c,m,side,pv){
+  /* Only facts that can be checked on the board. Nothing here is a guess about "ideas". */
   const foe=side==='w'?'b':'w',them=SIDE[foe];
   const plans=[];
   const piece=m.promotion||m.piece;
   const toFile=m.to[0],toRank=+m.to[1];
   const fenAfter=c.fen();
 
-  // 1. Check follow-up threats created by the moved piece on its new square
   const probe=new Chess(withTurn(fenAfter,side));
   const followUps=probe.moves({square:m.to,verbose:true});
   const checkMoves=followUps.filter(x=>x.san.includes('+'));
   const bigThreats=followUps.filter(x=>x.captured&&x.captured!=='k'&&VAL[x.captured]>=VAL[piece]);
   if(bigThreats.length&&!m.captured){
     const t=bigThreats[0];
-    plans.push(`From ${m.to}, your ${NAME[piece]} prepares to target ${them}'s ${NAME[t.captured]} on ${t.to}.`);
+    plans.push(`From ${m.to}, your ${NAME[piece]} now threatens ${them}'s ${NAME[t.captured]} on ${t.to}.`);
   }else if(checkMoves.length&&!c.in_check()){
-    plans.push(`It sets up a dangerous check on ${checkMoves[0].to} on the next move.`);
+    plans.push(`It threatens a check with ${checkMoves[0].san} next move.`);
   }
 
-  // 2. Open files / central lines for rooks and queens
   if((piece==='r'||piece==='q')&&!m.captured){
     let ownPawns=0,foePawns=0;
     for(let r=1;r<=8;r++){
       const p=c.get(toFile+r);
       if(p&&p.type==='p'){if(p.color===side)ownPawns++;else foePawns++}
     }
-    if(!ownPawns&&!foePawns)plans.push(`It seizes the open ${toFile}-file, giving your ${NAME[piece]} a clear highway to infiltrate ${them}'s camp.`);
-    else if(!ownPawns)plans.push(`It places your ${NAME[piece]} on the semi-open ${toFile}-file to pressure ${them}'s backward pawns.`);
-    if((side==='w'&&toRank===7)||(side==='b'&&toRank===2)){
-      plans.push(`Landing on the 7th rank ties down ${them}'s pieces and threatens their pawn base.`);
-    }
+    if(!ownPawns&&!foePawns)plans.push(`The ${NAME[piece]} now stands on the ${toFile}-file, which has no pawns on it.`);
+    else if(!ownPawns)plans.push(`The ${NAME[piece]} now stands on the ${toFile}-file, which has none of your pawns, so it presses on ${them}'s pawn there.`);
   }
 
-  // 3. Outposts & central domination for knights and bishops
-  if((piece==='n'||piece==='b')&&['c4','d4','e4','f4','c5','d5','e5','f5','d3','e3','d6','e6'].includes(m.to)){
-    const enemyPawnCols=[String.fromCharCode(toFile.charCodeAt(0)-1),String.fromCharCode(toFile.charCodeAt(0)+1)].filter(f=>f>='a'&&f<='h');
+  if(piece==='n'&&['c4','d4','e4','f4','c5','d5','e5','f5','d3','e3','d6','e6'].includes(m.to)){
     let canBeChased=false;
-    for(const ef of enemyPawnCols){
+    for(const ef of [String.fromCharCode(toFile.charCodeAt(0)-1),String.fromCharCode(toFile.charCodeAt(0)+1)].filter(f=>f>='a'&&f<='h')){
       for(let r=1;r<=8;r++){
         const p=c.get(ef+r);
-        if(p&&p.type==='p'&&p.color===foe){
-          if((foe==='w'&&r<toRank)||(foe==='b'&&r>toRank))canBeChased=true;
-        }
+        if(p&&p.type==='p'&&p.color===foe&&((foe==='w'&&r<toRank)||(foe==='b'&&r>toRank)))canBeChased=true;
       }
     }
-    if(piece==='n'&&!canBeChased&&['d5','e5','c5','f5','d4','e4','c4','f4'].includes(m.to)){
-      plans.push(`It plants the knight on a strong outpost on ${m.to} where no enemy pawn can drive it away.`);
-    }else if(piece==='b'){
-      plans.push(`It activates the bishop along a long diagonal, cutting across the board and pressuring ${them}'s position.`);
-    }
+    if(!canBeChased&&['d5','e5','c5','f5','d4','e4','c4','f4'].includes(m.to))plans.push(`No enemy pawn can attack the knight on ${m.to}, so it cannot be chased away.`);
   }
 
-  // 4. Passed pawns & pawn breaks
   if(piece==='p'&&!m.promotion){
-    const adjFiles=[String.fromCharCode(toFile.charCodeAt(0)-1),toFile,String.fromCharCode(toFile.charCodeAt(0)+1)].filter(f=>f>='a'&&f<='h');
     let blocked=false;
-    for(const af of adjFiles){
+    for(const af of [String.fromCharCode(toFile.charCodeAt(0)-1),toFile,String.fromCharCode(toFile.charCodeAt(0)+1)].filter(f=>f>='a'&&f<='h')){
       for(let r=1;r<=8;r++){
         const p=c.get(af+r);
-        if(p&&p.type==='p'&&p.color===foe){
-          if((side==='w'&&r>toRank)||(side==='b'&&r<toRank))blocked=true;
-        }
+        if(p&&p.type==='p'&&p.color===foe&&((side==='w'&&r>toRank)||(side==='b'&&r<toRank)))blocked=true;
       }
     }
-    if(!blocked)plans.push(`It pushes a passed pawn toward promotion, forcing ${them} to spend pieces just to blockade it.`);
-    else if(['c4','d4','e4','f4','c5','d5','e5','f5'].includes(m.to))plans.push(`It challenges ${them}'s central pawns to open lines for your pieces.`);
+    if(!blocked)plans.push(`This pawn is now passed: no enemy pawn can stop it on its way to promotion.`);
   }
 
-  // 5. King safety / prophylaxis / coordination
-  if(piece==='k'&&!ROOK[m.from+m.to]){
-    if(material(c).pieces<=26)plans.push(`In the endgame, bringing the king toward the centre helps support your pawns and contest key squares.`);
-    else plans.push(`It steps the king away from potential checks and opens lines for your rooks.`);
-  }
-
-  // 6. Look ahead at our own follow-up move in the PV to narrate the concrete next step
   if(pv&&pv.length>=3){
     const sim=new Chess(fenAfter);
     const oppReply=sim.move(toMove(pv[1]));
     const ourNext=oppReply?sim.move(toMove(pv[2])):null;
     if(ourNext){
-      if(ourNext.captured)plans.push(`Next, you can follow up with ${ourNext.san} to win ${them}'s ${NAME[ourNext.captured]}.`);
-      else if(ourNext.piece==='k'&&ROOK[ourNext.from+ourNext.to])plans.push(`This paves the way to castle (${ourNext.san}) and connect your rooks.`);
-      else if(sim.in_check())plans.push(`Follow up with ${ourNext.san}+ to keep ${them} on the defensive.`);
-      else plans.push(`Follow up with ${ourNext.san} to bring another piece into the attack and tighten your grip.`);
+      if(ourNext.captured)plans.push(`The follow-up is ${ourNext.san}, winning ${them}'s ${NAME[ourNext.captured]}.`);
+      else if(ourNext.piece==='k'&&ROOK[ourNext.from+ourNext.to])plans.push(`It prepares to castle with ${ourNext.san}.`);
+      else if(sim.in_check())plans.push(`The follow-up is ${ourNext.san}, giving check.`);
     }
   }
   return plans;
+}
+
+/* The reasons a move is the engine's choice. Shared by the game review and the Blunder Deck.
+   o.ev = engine result before the move, o.after = position after the move that was actually played,
+   o.threat = square of the piece the opponent's best reply would have captured. */
+function bestMoveReasons(fen,uci,side,o={}){
+  const foe=side==='w'?'b':'w',them=SIDE[foe],s=side==='w'?1:-1,ev=o.ev;
+  const c=new Chess(fen),m=c.move(toMove(uci));
+  if(!m)return null;
+  const why=[];
+  if(c.in_checkmate()){why.push('It delivers checkmate.');return {m,why}}
+  if(ev?.mate!=null&&ev.mate*s>0)why.push(`It starts a forced checkmate in ${Math.abs(ev.mate)}.`);
+  /* a checkmate threat that this move stops */
+  const mateIn1=f=>{const t=new Chess(f);return t.moves({verbose:true}).find(x=>{const u=new Chess(f);u.move(x);return u.in_checkmate()})};
+  const threatMate=!c.in_check()&&mateIn1(withTurn(fen,foe)),stillMate=mateIn1(c.fen());
+  if(threatMate&&!stillMate)why.push(`It stops ${them}'s threat of checkmate with ${threatMate.san}.`);
+  if(m.captured){
+    const free=!attackers(fen,m.to,foe).length;
+    why.push(free?`It wins the undefended ${NAME[m.captured]} on ${m.to}.`
+      :VAL[m.captured]>VAL[m.piece]?`It captures the ${NAME[m.captured]} on ${m.to} with a cheaper piece (your ${NAME[m.piece]}).`
+      :`It captures the ${NAME[m.captured]} on ${m.to}.`);
+  }
+  if(!m.captured&&m.piece!=='k'){
+    const hits=attackers(fen,m.from,foe),guards=attackers(fen,m.from,side);
+    const cheap=hits.some(q=>VAL[new Chess(fen).get(q).type]<VAL[m.piece]);
+    if(hits.length&&(!guards.length||cheap))why.push(`It moves your ${NAME[m.piece]} away from danger on ${m.from}, where it was attacked${guards.length?' by a cheaper piece':' and had no defender'}.`);
+  }
+  const th=o.threat;
+  if(th&&o.after&&th!==m.from&&th!==m.to&&c.get(th)?.color===side&&!attackers(o.after,th,side).length&&attackers(c.fen(),th,side).length)
+    why.push(`It defends your ${NAME[c.get(th).type]} on ${th}, which the move played left hanging.`);
+  const targets=forkTargets(c,m);
+  if(targets.length>1)why.push(`It attacks the ${targets.join(' and the ')} at the same time.`);
+  else if(c.in_check())why.push('It gives check.');
+  else if(targets.length)why.push(`It attacks the ${targets[0]}, which is worth more than your ${NAME[m.piece]}.`);
+  if(m.promotion)why.push(`It promotes the pawn to a ${NAME[m.promotion]}.`);
+  if(m.piece==='k'&&ROOK[m.from+m.to])why.push('It castles: the king moves to safety and the rook comes toward the centre.');
+  if(ev?.pv?.length){
+    const g=lineDetail(fen,ev.pv,side);
+    if(g&&g.diff>0)why.push(`If play continues ${movesText(fen,g.moves)}, ${tradeText(g)}.`);
+  }
+  for(const pl of strategicPlan(c,m,side,ev?.pv||[])){if(why.length<3&&!why.includes(pl))why.push(pl)}
+  if(!why.length&&(o.i==null||o.i<20)&&(m.piece==='n'||m.piece==='b')&&m.from[1]===(side==='w'?'1':'8'))
+    why.push(`It brings your ${NAME[m.piece]} out from its starting square.`);
+  return {m,why};
 }
 
 function explain(i){
@@ -1359,42 +1378,14 @@ function explain(i){
       else if(!mateNote&&!(d&&d.diff<0))wrong.push(`${them}'s strongest reply is ${r.san}.`);
     }
     if(d&&d.diff<0)wrong.push(`If play continues ${movesText(after,d.moves)}, ${tradeText(d)}.`);
-    else if(!mateNote)wrong.push(`It doesn't lose material straight away, but it is weaker than the best move: your winning chances drop from about ${Math.round(winPct(a.cp*s))}% to ${Math.round(winPct(b.cp*s))}%. See what the better move does below.`);
+    else if(!mateNote)wrong.push(`The engine's line shows no immediate loss of material, so ${played.san} is simply a weaker choice.`);
+    if(!mateNote)wrong.push(`Your winning chances fall from about ${Math.round(winPct(a.cp*s))}% to ${Math.round(winPct(b.cp*s))}%.`);
   }
-  const c=new Chess(before),m=c.move(toMove(a.best));
-  if(!m)return null;
-  if(c.in_checkmate())why.push('It delivers immediate checkmate.');
-  else{
-    if(a.mate!=null&&a.mate*s>0)why.push(`It launches a forced checkmate in ${Math.abs(a.mate)}.`);
-    if(m.captured){
-      const free=!attackers(before,m.to,foe).length;
-      why.push(free?`It wins the undefended ${NAME[m.captured]} on ${m.to} cleanly.`
-        :VAL[m.captured]>VAL[m.piece]?`It captures the ${NAME[m.captured]} on ${m.to} with a less valuable ${NAME[m.piece]}, coming out ahead after trades.`
-        :`It removes ${them}'s active ${NAME[m.captured]} on ${m.to}, simplifying into a favorable structure.`);
-    }
-    if(!m.captured&&m.piece!=='k'){
-      const hits=attackers(before,m.from,foe),guards=attackers(before,m.from,side);
-      const cheap=hits.some(q=>VAL[new Chess(before).get(q).type]<VAL[m.piece]);
-      if(hits.length&&(!guards.length||cheap))why.push(`It rescues your ${NAME[m.piece]} from danger on ${m.from}, where it was threatened${guards.length?' by a lower-value piece':' without defenders'}.`);
-    }
-    if(threat&&threat!==m.from&&threat!==m.to&&c.get(threat)?.color===side&&!attackers(after,threat,side).length&&attackers(c.fen(),threat,side).length)
-      why.push(`It defends your ${NAME[c.get(threat).type]} on ${threat}, neutralising ${them}'s tactical threat.`);
-    const targets=forkTargets(c,m);
-    if(targets.length>1)why.push(`It forks the ${targets.join(' and the ')} simultaneously, forcing material gain.`);
-    else if(c.in_check())why.push(`It delivers check, seizing the tempo so ${them} cannot complete their own plan.`);
-    else if(targets.length)why.push(`It attacks the ${targets[0]} with tempo, forcing ${them} to react defensively.`);
-    if(m.promotion)why.push(`It promotes the pawn into a powerful ${NAME[m.promotion]}.`);
-    if(m.piece==='k'&&ROOK[m.from+m.to])why.push('It castles, safeguarding your king and bringing a rook toward the centre.');
-    else if(i<20&&(m.piece==='n'||m.piece==='b')&&m.from[1]===(side==='w'?'1':'8'))why.push(`It develops your ${NAME[m.piece]}, harmonising your pieces for the middlegame.`);
-    else if(i<20&&m.piece==='p'&&['d4','e4','d5','e5'].includes(m.to))why.push('It stakes a claim in the centre, opening lines for your bishops and queen.');
-    else if(m.piece==='n'&&['c3','d3','e3','f3','c4','d4','e4','f4','c5','d5','e5','f5','c6','d6','e6','f6'].includes(m.to)&&'ah'.includes(m.from[0]))why.push(`It centralises the knight from the rim, dramatically increasing the squares it controls.`);
-    const g=lineDetail(before,a.pv||[],side);
-    if(g&&g.diff>0)why.push(`If play continues ${movesText(before,g.moves)}, ${tradeText(g)}.`);
-    const plans=strategicPlan(c,m,side,a.pv||[]);
-    for(const pl of plans){if(why.length<3&&!why.includes(pl))why.push(pl)}
-  }
-  if(!why.length)why.push(`There's no immediate tactic here. It is simply the stronger continuation: your winning chances stay around ${Math.round(winPct(a.cp*s))}% instead of dropping to ${Math.round(winPct(b.cp*s))}%. Step through the line below to see the idea.`);
-  return {san:m.san,wrong,why,line:lineOf(G.fens[i],a.pv||[])};
+  const R=bestMoveReasons(before,a.best,side,{ev:a,after,threat,i});
+  if(!R)return null;
+  why.push(...R.why);
+  if(!why.length)why.push(`No single tactic decides it. With ${R.m.san} your winning chances stay near ${Math.round(winPct(a.cp*s))}%; after ${played.san} they are ${Math.round(winPct(b.cp*s))}%. Step through the line below to see the plan.`);
+  return {san:R.m.san,wrong,why,line:lineOf(G.fens[i],a.pv||[])};
 }
 function lineChips(base,pv,n=8,at=0,source=null){
   const box=el('div',null,'chips'),c=new Chess(base),moves=[];
@@ -1584,52 +1575,24 @@ function richTextNode(text){
 
 /* ---------- GothamChess (Levy Rozman) Coach Commentary ---------- */
 function gothamOpeningNote(label, m, i, before, afterEv){
-  const isRookSac = m.piece === 'r' && label === 'brilliant';
-  if(isRookSac) return "AND HE SACRIFICES... THE ROOOOOOK!! Unbelievable vision — giving up the rook blows the position wide open!";
-  const lines = {
-    brilliant: [
-      `AND HE SACRIFICES... THE ${NAME[m.piece].toUpperCase()}!! That is pure wizardry on the board!`,
-      `OH! ${m.san}!! Sacrificing material like a grandmaster — completely calculating the tactics!`
-    ],
-    great: [
-      `ONLY MOVE! ${m.san} is the single move in the entire position that holds everything together!`,
-      `Bang! ${m.san} — the one and only move that punishes the opponent and keeps control!`
-    ],
-    best: [
-      `Clean, clinical, top-engine chess. ${m.san} is Stockfish's #1 choice.`,
-      `Textbook! ${m.san} puts maximum pressure on the position.`
-    ],
-    excellent: [
-      `Very solid! ${m.san} keeps everything under control.`,
-      `Nice and steady — ${m.san} is practically indistinguishable from the engine's top pick.`
-    ],
-    good: [
-      `Playable and solid, though there was a slightly sharper way to turn up the heat.`,
-      `${m.san} gets the job done, even if Stockfish wanted a bit more aggression.`
-    ],
-    book: [
-      `Straight out of opening theory — we're still cruising down the main highway.`,
-      `Standard book move. Save your clock for when the real chaos starts!`
-    ],
-    inaccuracy: [
-      `Eh, ${m.san} is a little bit passive. You let them breathe when you could've kept the initiative.`,
-      `Slightly inaccurate — ${m.san} gives away a chunk of your edge.`
-    ],
-    mistake: [
-      `Ouch! ${m.san} is a real mistake — you just handed over key squares and tempo.`,
-      `Danger! ${m.san} loosens your position and lets the opponent right back into the game.`
-    ],
-    miss: [
-      `NOOO! They just gave you a gift on a silver platter and ${m.san} let them off the hook!`,
-      `Missed opportunity! The tactical knockout was right there, and ${m.san} let them escape.`
-    ],
-    blunder: [
-      `WHAT IS ${m.san}?! Oh no, no, no — that hangs material or walks straight into a tactic!`,
-      `BLUNDER ALERT! ${m.san} completely flips the evaluation bar upside down!`
-    ]
-  };
-  const pool = lines[label] || [WHY[label]];
-  return pool[i % pool.length];
+  /* Every claim below is backed by the engine numbers or by the move itself. */
+  const sd=m.color==='w'?1:-1,who=SIDE[m.color];
+  const pct=e=>e?Math.round(winPct(e.cp*sd)):null,w0=pct(before),w1=pct(afterEv);
+  const drop=w0!=null&&w1!=null?`${who}'s winning chances go from about ${w0}% to ${w1}%.`:'';
+  const mn=NAME[m.piece];
+  switch(label){
+    case 'brilliant':return `${m.san}!! This gives up material, and the engine still rates the position${w1!=null?` at about ${w1}% for ${who}`:' as good for '+who}. Sacrifices like this are hard to find.`;
+    case 'great':return `${m.san} is the only move that holds up here. The next-best option was clearly weaker.`;
+    case 'best':return `${m.san} is the engine's first choice.`;
+    case 'excellent':return `${m.san} is almost as good as the engine's first choice.`;
+    case 'good':return `${m.san} is fine, but the engine had a slightly stronger option.`;
+    case 'book':return `${m.san} is a standard opening move.`;
+    case 'inaccuracy':return `${m.san} is a small slip. ${drop}`;
+    case 'mistake':return `${m.san} is a mistake. ${drop}`;
+    case 'miss':return `The last move was an error by the opponent, but ${m.san} did not take advantage of it. ${drop}`;
+    case 'blunder':return `${m.san} is a blunder. ${drop}`;
+  }
+  return WHY[label]||'';
 }
 
 /* ---------- Game Story & Phase Grades ---------- */
@@ -2843,7 +2806,10 @@ function explainWrongDeckMove(card,chosen){
           // Check if moving away abandoned another piece
           const abandoned=oppMoves.filter(om=>om.captured&&om.captured!=='k'&&!attackers(afterFen,om.to,side).length)
             .sort((a,b)=>VAL[b.captured]-VAL[a.captured])[0];
-          if(abandoned){
+          const hungBefore=abandoned&&!attackers(beforeFen,abandoned.to,side).length&&attackers(beforeFen,abandoned.to,foe).length;
+          if(abandoned&&hungBefore){
+            reasons.push(`It does not deal with the threat to your ${NAME[abandoned.captured]} on ${abandoned.to}, which ${them} can still take with ${abandoned.san}.`);
+          }else if(abandoned){
             let txt=`It leaves your ${NAME[abandoned.captured]} on ${abandoned.to} undefended, allowing ${them} to take it with ${abandoned.san}.`;
             if(abandoned.to!==m.to&&attackers(beforeFen,abandoned.to,side).includes(m.from)){
               txt+=` Your ${NAME[m.piece]} on ${m.from} was guarding it before moving away.`;
@@ -2856,7 +2822,7 @@ function explainWrongDeckMove(card,chosen){
               const t=new Chess(afterFen);const rm=t.move(forkReply);
               reasons.push(`${them} can answer with ${forkReply.san}, forking your ${forkTargets(t,rm).join(' and your ')}.`);
             }else{
-              reasons.push(`It is too passive and misses the key tactical or strategic idea (${card.bestSan}), giving ${them} time to consolidate and take control.`);
+              reasons.push(`I can't find a direct tactical problem with this move, but it is not the engine's choice. The engine prefers ${card.bestSan}. Use "Reveal answer" and "Explain best move" to see why.`);
             }
           }
         }
@@ -2867,59 +2833,25 @@ function explainWrongDeckMove(card,chosen){
 }
 
 function explainDeckCard(card){
-  const c=new Chess(card.fen);
-  const m=c.move(toMove(card.bestUci));
-  if(!m)return 'No explanation available for this move.';
-  const side=card.side,foe=side==='w'?'b':'w',them=SIDE[foe];
-  const reasons=[];
-  if(c.in_checkmate())reasons.push('It delivers immediate checkmate!');
-  else{
-    const saved=loadSaved(card.gameKey);
-    const evBefore=saved?.evals?.[card.ply-1];
-    const evAfter=saved?.evals?.[card.ply];
-    if(evBefore?.mate!=null&&evBefore.mate*(side==='w'?1:-1)>0){
-      reasons.push(`It launches a forced checkmate in ${Math.abs(evBefore.mate)}.`);
-    }
-    if(m.captured){
-      const free=!attackers(card.fen,m.to,foe).length;
-      reasons.push(free?`It wins the undefended ${NAME[m.captured]} on ${m.to} cleanly.`
-        :VAL[m.captured]>VAL[m.piece]?`It captures the ${NAME[m.captured]} on ${m.to} with a less valuable ${NAME[m.piece]}, coming out ahead after trades.`
-        :`It removes ${them}'s active ${NAME[m.captured]} on ${m.to}, simplifying into a favorable structure.`);
-    }
-    if(!m.captured&&m.piece!=='k'){
-      const hits=attackers(card.fen,m.from,foe),guards=attackers(card.fen,m.from,side);
-      const cheap=hits.some(q=>VAL[new Chess(card.fen).get(q).type]<VAL[m.piece]);
-      if(hits.length&&(!guards.length||cheap)){
-        reasons.push(`It rescues your ${NAME[m.piece]} from danger on ${m.from}, where it was threatened${guards.length?' by a lower-value piece':' without defenders'}.`);
-      }
-    }
-    if(evAfter?.pv?.[0]){
-      /* The reply was calculated after the move played in the game, so replay that move first. */
-      const played=new Chess(card.fen);
-      const r=played.move(card.playedSan)?played.move(toMove(evAfter.pv[0])):null;
-      if(r&&r.captured&&r.to!==m.from&&r.to!==m.to&&c.get(r.to)?.color===side&&attackers(c.fen(),r.to,side).length){
-        reasons.push(`It defends your ${NAME[c.get(r.to).type]} on ${r.to}, neutralising ${them}'s tactical threat.`);
-      }
-    }
-    const targets=forkTargets(c,m);
-    if(targets.length>1)reasons.push(`It forks the ${targets.join(' and the ')} simultaneously, forcing material gain.`);
-    else if(c.in_check())reasons.push(`It delivers check, seizing the tempo so ${them} cannot complete their own plan.`);
-    else if(targets.length)reasons.push(`It attacks the ${targets[0]} with tempo, forcing ${them} to react defensively.`);
-    if(m.promotion)reasons.push(`It promotes the pawn into a powerful ${NAME[m.promotion]}.`);
-    if(m.piece==='k'&&ROOK[m.from+m.to])reasons.push('It castles, safeguarding your king and bringing a rook toward the centre.');
-    else if((m.piece==='n'||m.piece==='b')&&m.from[1]===(side==='w'?'1':'8'))reasons.push(`It develops your ${NAME[m.piece]}, harmonising your pieces for the middlegame.`);
-    else if(m.piece==='p'&&['d4','e4','d5','e5'].includes(m.to))reasons.push('It stakes a claim in the centre, opening lines for your bishops and queen.');
-    if(evBefore?.pv?.length){
-      const g=lineDetail(card.fen,evBefore.pv,side);
-      if(g&&g.diff>0)reasons.push(`If play continues ${movesText(card.fen,g.moves)}, ${tradeText(g)}.`);
-    }
-    const plans=strategicPlan(c,m,side,evBefore?.pv||[]);
-    for(const pl of plans){if(reasons.length<3&&!reasons.includes(pl))reasons.push(pl)}
+  const side=card.side,s=side==='w'?1:-1,them=SIDE[side==='w'?'b':'w'];
+  const saved=loadSaved(card.gameKey);
+  const evBefore=saved?.evals?.[card.ply-1],evAfter=saved?.evals?.[card.ply];
+  let threat=null,after=null;
+  /* the reply to the move you played in the game was calculated, so replay it to find what it attacked */
+  const played=new Chess(card.fen);
+  if(played.move(card.playedSan)){
+    after=played.fen();
+    if(evAfter?.pv?.[0]){const r=played.move(toMove(evAfter.pv[0]));if(r&&r.captured&&r.to!==card.bestUci.slice(0,2)&&r.to!==card.bestUci.slice(2,4))threat=r.to}
   }
-  if(!reasons.length){
-    reasons.push(`There's no immediate tactic here. It is simply the move that keeps your position strongest, so step through the best line to see the idea.`);
-  }
-  return reasons.join(' ');
+  const R=bestMoveReasons(card.fen,card.bestUci,side,{ev:evBefore,after,threat});
+  if(!R)return 'No explanation available for this move.';
+  const out=R.why.slice();
+  if(!out.length){
+    if(evBefore&&evAfter)out.push(`No single tactic decides it. With ${R.m.san} your winning chances stay near ${Math.round(winPct(evBefore.cp*s))}%; after ${card.playedSan} they were ${Math.round(winPct(evAfter.cp*s))}%.`);
+    else out.push(`${R.m.san} is the engine's choice here; no single tactic stands out. Open the game to step through the line.`);
+  }else if(evBefore&&evAfter&&card.label!=='inaccuracy')
+    out.push(`In the game, ${card.playedSan} dropped your winning chances from about ${Math.round(winPct(evBefore.cp*s))}% to ${Math.round(winPct(evAfter.cp*s))}%.`);
+  return out.join(' ');
 }
 let deckSel=null,deckSolved=false,deckPracticeAll=false,deckPracticeIdx=0,deckHintSq=null,deckWrongState=null,deckExplainOpen=false;
 function renderBlunderDeck(){
