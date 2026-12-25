@@ -1795,7 +1795,7 @@ function adjustedAccuracyIfSolved(solvedIndex){
 /* ---------- Analysis run ---------- */
 function stopJob(){
   if(!job)return;
-  job.dead=true;job.worker?.terminate();
+  job.dead=true;job.worker?.terminate();job.pool?.forEach(e=>{e.dead=true;e.worker?.terminate()});
   job.reject?.(Error('cancelled'));job=null;
   $('prog').hidden=$('cancel').hidden=true;$('analyze').disabled=false;
 }
@@ -1814,7 +1814,7 @@ async function refineMultiPv(j,fen,depth,existingEv){
   const top=found[0]||existingEv||{cp:0,mate:null,pv:[]};
   const lines=found.filter(Boolean);
   const refined={...existingEv,...top,best:line.split(' ')[1]||existingEv?.best,lines:lines.length?lines:(existingEv?.lines||[])};
-  setBoundedCache(posEvalCache,evalCacheKey(fen,depth,3),refined,800);
+  setBoundedCache(posEvalCache,evalCacheKey(fen,depth,2),refined,800);
   return refined;
 }
 
@@ -1822,6 +1822,25 @@ async function refineMultiPv(j,fen,depth,existingEv){
 function rescore(game){
   game.rev=[];game.principles=[];
   for(let i=0;i+1<game.fens.length;i++){game.rev[i]=judge(i);game.principles[i]=brokenPrinciples(i)}
+}
+/* Several engines can share one game, each taking the next unanalysed position. */
+const PHONE=matchMedia('(pointer:coarse)').matches;
+function engineCount(){
+  const cores=navigator.hardwareConcurrency||2,lowMemory=(navigator.deviceMemory||8)<=4;
+  return Math.max(1,Math.min(PHONE||lowMemory?2:4,cores-1));
+}
+async function makePool(j,count){
+  const first={};j.pool=[first];
+  await makeEngine(first);
+  const extra=Array.from({length:count-1},()=>({}));j.pool.push(...extra);
+  /* if a device cannot start an extra engine, carry on with the ones that did start */
+  const started=await Promise.allSettled(extra.map(e=>makeEngine(e)));
+  extra.forEach((e,i)=>{if(started[i].status==='rejected'){e.dead=true;e.worker?.terminate()}});
+  return j.pool.filter(e=>!e.dead);
+}
+async function shareWork(pool,items,task){
+  let next=0;
+  await Promise.all(pool.map(async e=>{while(next<items.length&&!e.dead){const item=items[next++];await task(e,item)}}));
 }
 $('analyze').onclick=async()=>{
   stopLineJob();stopJob();stopLive();stopPlay();clearTry();const j=job={},game=G,depth=+$('depth').value;game.depth=depth;
@@ -1837,40 +1856,45 @@ $('analyze').onclick=async()=>{
     }
   };
   try{
-    await makeEngine(j);
+    const pool=await makePool(j,Math.min(engineCount(),game.fens.length));
+    if(j.dead){pool.forEach(e=>e.worker?.terminate());return}
     // Pass 1: Fast single-PV scan across all positions
-    await send(j,['setoption name Hash value 64','setoption name MultiPV value 1','ucinewgame','isready'],l=>l==='readyok');
-    const criticalIndices=[];
-    for(let i=0;i<game.fens.length;i++){
-      const ev=await evaluate(j,game.fens[i],depth);
-      if(j.dead){if(uiRaf)cancelAnimationFrame(uiRaf);return;}
-      game.evals[i]=ev;
-      if(i){
-        game.rev[i-1]=judge(i-1);
-        game.principles[i-1]=brokenPrinciples(i-1);
-        const swing=Math.abs(winPct(game.evals[i].cp)-winPct(game.evals[i-1].cp));
-        if(swing>=12||['mistake','miss','blunder'].includes(game.rev[i-1].label)){
-          criticalIndices.push(i-1);
+    await Promise.all(pool.map(e=>send(e,['setoption name Hash value 32','setoption name MultiPV value 1','ucinewgame','isready'],l=>l==='readyok')));
+    const criticalIndices=[],found=[];
+    let done=0,ready=0;
+    await shareWork(pool,game.fens.map((_,i)=>i),async(e,i)=>{
+      const ev=await evaluate(e,game.fens[i],depth);
+      if(j.dead)return;
+      found[i]=ev;
+      /* positions can finish out of order; moves are judged in game order */
+      while(found[ready]){
+        const k=ready++;
+        game.evals[k]=found[k];
+        if(k){
+          game.rev[k-1]=judge(k-1);
+          game.principles[k-1]=brokenPrinciples(k-1);
+          const swing=Math.abs(winPct(game.evals[k].cp)-winPct(game.evals[k-1].cp));
+          if(swing>=12||['mistake','miss','blunder'].includes(game.rev[k-1].label))criticalIndices.push(k-1);
         }
       }
-      scheduleProgress(i,game.fens.length);
-    }
+      scheduleProgress(done++,game.fens.length);
+    });
+    if(j.dead){if(uiRaf)cancelAnimationFrame(uiRaf);return}
     if(uiRaf){cancelAnimationFrame(uiRaf);uiRaf=0;}
-    // Pass 2: MultiPV 3 only on major swings/errors (capped) so engine lines stay accurate without slowing down the end
+    // Pass 2: a second line on major swings/errors only (capped), so "great" moves and alternatives are still found
     if(!game.moves.length)criticalIndices.push(0);
-    if(criticalIndices.length&&!j.dead){
+    if(criticalIndices.length){
       const lossOf=i=>game.rev[i]?.loss||0;
       const refineTargets=criticalIndices.sort((a,b)=>lossOf(b)-lossOf(a)).slice(0,10).sort((a,b)=>a-b);
-      const totalCrit=refineTargets.length;
-      await send(j,['setoption name MultiPV value 3','isready'],l=>l==='readyok');
-      for(let k=0;k<totalCrit;k++){
-        const idx=refineTargets[k];
+      await Promise.all(pool.map(e=>send(e,['setoption name MultiPV value 2','isready'],l=>l==='readyok')));
+      let refined=0;
+      await shareWork(pool,refineTargets,async(e,idx)=>{
         if(j.dead)return;
-        $('prog').value=Math.min(0.99,0.88+(k+1)/totalCrit*0.11);
-        say(`Refining key moves (${k+1} of ${totalCrit})…`);
-        if(!game.evals[idx].over)game.evals[idx]=await refineMultiPv(j,game.fens[idx],depth,game.evals[idx]);
-        await new Promise(r=>setTimeout(r,0));
-      }
+        if(!game.evals[idx].over){const r=await refineMultiPv(e,game.fens[idx],depth,game.evals[idx]);if(!j.dead)game.evals[idx]=r}
+        if(j.dead)return;
+        $('prog').value=Math.min(0.99,0.88+(++refined)/refineTargets.length*0.11);
+        say(`Refining key moves (${refined} of ${refineTargets.length})…`);
+      });
     }
     if(j.dead)return;
     /* Score from exactly the data that gets saved. */
@@ -4151,6 +4175,7 @@ themeButton();
 showSaved();
 let savedUser='';
 try{savedUser=localStorage.getItem('chessUser')||''}catch{}
+if(PHONE)$('depth').value='13';
 $('welcome').hidden=!!savedUser||readIndex().length>0;
 if(savedUser){
   setLockedUser(savedUser);
