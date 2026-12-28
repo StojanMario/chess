@@ -326,6 +326,8 @@ header h1{cursor:pointer}
 #coachPanel.analysed #setup{order:1;margin:14px 0 0}
 /* tools that need loaded games stay out of the way until there are some */
 #games:empty~.scantools{display:none}
+/* on a phone the "Show menu" button is enough */
+@media(max-width:600px){#collapsedMenuBar{display:none}}
 </style>
 </head>
 <body>
@@ -509,6 +511,11 @@ header h1{cursor:pointer}
       <button id="backExploring" hidden>Back to game</button>
     </div>
 
+    <div id="sideAsk" class="action-box" role="group" aria-labelledby="sideAskText" hidden>
+      <strong id="sideAskText">Which side did you play?</strong>
+      <span class="mut" style="font-size:14px">Your own mistakes are then saved as puzzles to practise.</span>
+      <div class="row"><button type="button" data-side="w">○ White</button><button type="button" data-side="b">● Black</button><button type="button" data-side="">Not my game</button></div>
+    </div>
     <div class="row" id="setup" style="margin-bottom:8px">
       <select id="depth" aria-label="Analysis depth"><option value="13">Quick (depth 13)</option><option value="18" selected>Fast (depth 18)</option><option value="22">Standard (depth 22, slow)</option><option value="24">Deep (depth 24, very slow)</option><option value="26">Maximum (depth 26, extremely slow)</option></select>
       <button id="analyze" class="primary">Analyze game</button><button id="cancel" hidden>Cancel</button>
@@ -733,7 +740,7 @@ async function loadMonth(u){
     showGames(games,u);
   }catch(err){if(id===loadId)say(err.message)}
 }
-$('usePgn').onclick=()=>openPGN($('pgn').value.trim(),false);
+$('usePgn').onclick=()=>{if(openPGN($('pgn').value.trim(),false))$('review').scrollIntoView({behavior:still.matches?'auto':'smooth'})};
 
 const DRAWS={agreed:'Draw agreed',repetition:'Repetition',stalemate:'Stalemate',insufficient:'Not enough material','50move':'Fifty-move rule',timevsinsufficient:'Time out, not enough material'};
 const ENDINGS={checkmated:'By checkmate',resigned:'By resignation',timeout:'On time',abandoned:'Game abandoned'};
@@ -804,7 +811,7 @@ $('file').onchange=async()=>{
       $('games').replaceChildren(...parts.map((part,i)=>{
         const tag=k=>pgnTag(part,k);
         const card=gameCard({badge:'#'+(i+1),kind:'',title:(tag('White')||'?')+' vs '+(tag('Black')||'?'),time:'',facts:[tag('Date').includes('?')?'':tag('Date'),tag('Result'),moveCount(part)],opening:openingOf(part),pgn:part});
-        card.onclick=()=>{if(openPGN(part,false))markGame(card)};return card;
+        card.onclick=()=>{if(openPGN(part,false)){markGame(card);$('review').scrollIntoView({behavior:still.matches?'auto':'smooth'})}};return card;
       }));
       say(parts.length+' game(s) in the file. Tap one to review.');
     }
@@ -825,36 +832,92 @@ function pgnKey(pgn){
 const gameKey=g=>sanKey(g.moves.map(m=>m.san),g.head.FEN||'');
 function readIndex(){try{return JSON.parse(localStorage.getItem(INDEX))||[]}catch{return []}}
 function writeIndex(list){try{localStorage.setItem(INDEX,JSON.stringify(list));return true}catch{return false}}
-function loadSaved(key){try{return JSON.parse(localStorage.getItem(STORE+key))}catch{return null}}
-const slim=e=>e&&({cp:e.cp,mate:e.mate,over:e.over,best:e.best,pv:(e.pv||[]).slice(0,10),lines:(e.lines||[]).slice(0,3).map(l=>({cp:l.cp,mate:l.mate,pv:(l.pv||[]).slice(0,10)}))});
+/* Full analyses live in IndexedDB, which has far more room than localStorage. The small list of games, the
+   practice deck and settings stay in localStorage. A copy in memory lets the rest of the page read games at once.
+   If IndexedDB is not available, games go to localStorage as before. Nothing is ever deleted to make room. */
+const SMALL_KEYS=new Set(['index','blunderDeck','deckProgress','brilliantScan'].map(k=>STORE+k));
+const isGameKey=k=>k.startsWith(STORE)&&!SMALL_KEYS.has(k);
+/* taken before cloud sync starts watching localStorage, so moving a game is not mistaken for deleting it */
+const plainRemove=Storage.prototype.removeItem;
+const gameStore={
+  map:new Map(),opening:null,
+  changed(){}, /* cloud sync replaces this to hear about saves and deletions */
+  open(){
+    return this.opening||(this.opening=new Promise((res,rej)=>{
+      const q=indexedDB.open('chessReview',1);
+      q.onupgradeneeded=()=>q.result.createObjectStore('games',{keyPath:'k'});
+      q.onsuccess=()=>{q.result.onclose=()=>{this.opening=null};res(q.result)};
+      q.onerror=()=>rej(q.error);
+    }).catch(e=>{this.opening=null;throw e}));
+  },
+  async write(puts,dels=[]){
+    const db=await this.open();
+    await new Promise((res,rej)=>{
+      const tx=db.transaction('games','readwrite'),st=tx.objectStore('games');
+      tx.oncomplete=()=>{for(const [k,v] of puts)this.map.set(k,v);for(const k of dels)this.map.delete(k);res()};
+      tx.onabort=tx.onerror=()=>rej(tx.error||Error('Storage error'));
+      for(const [k,v] of puts)st.put({k,v});
+      for(const k of dels)st.delete(k);
+    });
+    for(const k of [...puts.map(x=>x[0]),...dels])plainRemove.call(localStorage,k);
+  },
+  /* read everything again, because another tab may have saved or deleted games */
+  async reload(){
+    const db=await this.open();
+    await new Promise((res,rej)=>{
+      const q=db.transaction('games').objectStore('games').getAll();
+      q.onsuccess=()=>{this.map=new Map(q.result.map(x=>[x.k,x.v]));res()};
+      q.onerror=()=>rej(q.error);
+    });
+    const old=Object.keys(localStorage).filter(isGameKey).map(k=>[k,localStorage.getItem(k)]);
+    if(old.length)await this.write(old).catch(()=>{}); /* if it fails they simply stay where they are */
+  },
+  get(k){return this.map.get(k)??localStorage.getItem(k)},
+  keys(){return [...new Set([...this.map.keys(),...Object.keys(localStorage).filter(isGameKey)])]},
+  async put(k,v){
+    if(this.get(k)===v)return;
+    const db=await this.open().catch(()=>null);
+    if(!db){localStorage.setItem(k,v);return}
+    await this.write([[k,v]]);this.changed(k);
+  },
+  async remove(keys){
+    const had=keys.filter(k=>this.get(k)!=null);
+    const db=await this.open().catch(()=>null);
+    if(!db){for(const k of keys)localStorage.removeItem(k);return}
+    await this.write([],keys);had.forEach(k=>this.changed(k));
+  }
+};
+const freshGames=()=>gameStore.reload().catch(()=>{});
+freshGames();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)freshGames()});
+function loadSaved(key){try{return JSON.parse(gameStore.get(STORE+key))}catch{return null}}
+const slim=e=>e&&({cp:e.cp,mate:e.mate,over:e.over,best:e.best,gap:e.gap,pv:(e.pv||[]).slice(0,10),lines:(e.lines||[]).slice(0,3).map(l=>({cp:l.cp,mate:l.mate,pv:(l.pv||[]).slice(0,10)}))});
 
-function saveAnalysis(game,depth,savedAt=Date.now()){
+/* Everything that depends on the open game is worked out before the first await, in case another game is opened meanwhile. */
+async function saveAnalysis(game,depth,savedAt=Date.now()){
   const key=gameKey(game),h=game.head;
   const data=JSON.stringify({pgn:game.pgn,evals:game.evals.map(slim),depth,side:$('side').value,flip:flipped,savedAt});
   const sideStats=c=>{const a=game.rev.filter((v,i)=>v&&game.moves[i].color===c),est=eloEstimate(c);
-    return {acc:a.length?+mean(a.map(x=>x.acc)).toFixed(1):null,elo:est.elo,base:est.base==null?null:Math.round(est.base),blunders:a.filter(x=>x.label==='blunder').length,mistakes:a.filter(x=>x.label==='mistake'||x.label==='miss').length,inacc:a.filter(x=>x.label==='inaccuracy').length}};
+    return {acc:a.length?+mean(a.map(x=>x.acc)).toFixed(1):null,elo:est.elo,cal:est.cal?.spread!=null,base:est.base==null?null:Math.round(est.base),blunders:a.filter(x=>x.label==='blunder').length,mistakes:a.filter(x=>x.label==='mistake'||x.label==='miss').length,inacc:a.filter(x=>x.label==='inaccuracy').length}};
   const mySide=$('side').value;
   const principles=mySide?game.moves.flatMap((m,i)=>m.color===mySide?(game.principles[i]||brokenPrinciples(i)).map(p=>p.title):[]):[];
   const entry={key,white:h.White||'?',black:h.Black||'?',whiteElo:h.WhiteElo||'',blackElo:h.BlackElo||'',
     title:(h.White||'?')+' vs '+(h.Black||'?'),date:(h.Date||'').replace(/\?+/g,'').replace(/\.+$/,''),result:h.Result||'',
     tc:h.TimeControl||'',plies:game.moves.length,opening:openingName(h,game.moves).replace(/^Opening: /,''),
     side:mySide,pool:$('eloPool')?.value||'chesscom-rapid',w:sideStats('w'),b:sideStats('b'),principles,depth,savedAt};
-  let list=readIndex().filter(x=>x.key!==key);
-  for(;;){
-    try{localStorage.setItem(STORE+key,data);break}
-    catch{
-      if(!list.length){say('Analysis complete, but this browser has no room to save it.');return false}
-      const old=list.shift();try{localStorage.removeItem(STORE+old.key)}catch{}
-    }
+  const isNew=!readIndex().some(x=>x.key===key);
+  try{await gameStore.put(STORE+key,data)}catch(e){console.error(e);return false}
+  if(!writeIndex([...readIndex().filter(x=>x.key!==key),entry])){
+    if(isNew)await gameStore.remove([STORE+key]).catch(()=>{});
+    return false;
   }
-  list.push(entry);writeIndex(list);
   syncBlunderDeck(game,key,mySide,entry.opening||entry.title);
   deckSel=null;deckSolved=false;deckHintSq=null;deckWrongState=null;deckExplainOpen=false;
   if(!$('blunderDeckPane').hidden)renderBlunderDeck();
   showSaved();updateDeckBadge();return true;
 }
 function forgetSaved(key){
-  try{localStorage.removeItem(STORE+key)}catch{}
+  gameStore.remove([STORE+key]).catch(e=>saySaved('Could not delete that game: '+e.message));
   writeIndex(readIndex().filter(x=>x.key!==key));
   writeDeck(readDeck().filter(c=>c.gameKey!==key));
   dropProgress(key);
@@ -875,7 +938,7 @@ function renderInsights(all){
   const stat=(lbl,val)=>{const d=el('div',null,'istat');d.append(el('span',lbl,'mut'),el('strong',val));grid.append(d)};
   stat('Games analysed',mine.length+'');
   stat('Average accuracy',avgAcc+'%');
-  const rated=mine.map(x=>x[x.side].elo).filter(v=>typeof v==='number');
+  const rated=mine.filter(x=>x[x.side].cal).map(x=>x[x.side].elo).filter(v=>typeof v==='number');
   if(rated.length)stat('Avg performance Elo','≈ '+r50(mean(rated)));
   stat('Blunders / game',(totBlunders/mine.length).toFixed(1));
   stat('Mistakes / game',(totMistakes/mine.length).toFixed(1));
@@ -922,7 +985,9 @@ function showSaved(){
       facts:[x.side?(x.side==='w'?'○ You played White':'● You played Black'):'',timeControl(x.tc),x.plies?Math.ceil(x.plies/2)+' moves':'',accText,m?errs(m):'','Depth '+x.depth],
       opening:x.opening||''});
     card.setAttribute('aria-label','Open saved analysis: '+x.title);
-    card.onclick=()=>{const d=loadSaved(x.key);if(!d){forgetSaved(x.key);saySaved('That saved game could not be read, so it was removed.');return}
+    card.onclick=async()=>{
+      if(!loadSaved(x.key))await freshGames();
+      const d=loadSaved(x.key);if(!d){saySaved('That saved game could not be read. Reload the page to try again, or delete it with ✕.');return}
       if(openPGN(d.pgn,!!d.flip,d.side||'')){markGame(card);$('review').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}};
     const del=el('button','✕','del');del.type='button';del.title='Delete';del.setAttribute('aria-label','Delete saved analysis of '+x.title);
     del.onclick=e=>{e.stopPropagation();if(confirm('Delete the saved analysis of '+x.title+'?'))forgetSaved(x.key)};
@@ -943,8 +1008,10 @@ $('subGames').onclick=()=>showSubTab('subGames');
 $('subOpenings').onclick=()=>showSubTab('subOpenings');
 $('subDeck').onclick=()=>showSubTab('subDeck');
 
+const SMALL_SCREEN=matchMedia('(max-width:600px)'); /* on a phone the board needs the room, so opening a game closes the menu */
 let activeMenuTab='load',topDrawerOpen=true;
-function setTopDrawer(open){
+/* remember=false: closed automatically, so it is open again on the next visit */
+function setTopDrawer(open,remember=true){
   topDrawerOpen=open;
   $('toggleTopDrawer').setAttribute('aria-expanded',open);
   $('toggleTopDrawer').textContent=open?'▲ Hide menu':'▼ Show menu';
@@ -963,7 +1030,7 @@ function setTopDrawer(open){
   /* the review board is hidden only while the Openings menu is actually showing */
   document.body.classList.toggle('inOpenings',open&&activeMenuTab==='openings');
   setTimeout(syncStatus);
-  try{localStorage.setItem('chessDrawerOpen',open?'1':'0')}catch{}
+  if(remember)try{localStorage.setItem('chessDrawerOpen',open?'1':'0')}catch{}
 }
 $('toggleTopDrawer').onclick=()=>setTopDrawer(!topDrawerOpen);
 $('collapsedMenuBar').onclick=()=>setTopDrawer(true);
@@ -996,11 +1063,16 @@ $('savedSearch').oninput=showSaved;
 $('savedSort').onchange=showSaved;
 $('clearSaved').onclick=()=>{
   const list=readIndex();if(!list.length||!confirm('Delete all '+list.length+' saved analyses? This cannot be undone.'))return;
-  for(const x of list)try{localStorage.removeItem(STORE+x.key)}catch{}
+  gameStore.remove(list.map(x=>STORE+x.key)).catch(e=>saySaved('Could not delete the games: '+e.message));
   writeIndex([]);writeDeck([]);writeProgress({});updateDeckBadge();showSaved();if(G)$('analyze').textContent='Analyze game';saySaved('All saved games deleted.');
 };
-function restoreSaved(){
+function restoreSaved(retried=false){
   const d=loadSaved(gameKey(G));
+  if(!d&&!retried&&readIndex().some(x=>x.key===gameKey(G))){
+    /* listed but not in memory yet: the page is still starting, or another tab saved it */
+    const game=G;freshGames().then(()=>{if(G===game&&!job&&!game.evals.length&&restoreSaved(true))render()});
+    return false;
+  }
   if(!d||!Array.isArray(d.evals)||d.evals.length!==G.fens.length||d.evals.some(e=>!e))return false;
   G.evals=d.evals;G.depth=d.depth;rescore(G);
   if(!$('side').value&&d.side)$('side').value=d.side;
@@ -1032,10 +1104,10 @@ function openPosition(fen,flip,known){
   ply=0;flipped=flip;
   clearTry();showTab('engine');$('opening').textContent='Custom FEN Position';$('repBox').hidden=true;
   reviewHome=activeMenuTab;document.body.classList.remove('awayReview');
-  $('review').hidden=false;$('welcome').hidden=true;$('elo').hidden=true;$('summary').replaceChildren();$('analyze').textContent='Analyze position';say('');
+  $('review').hidden=false;$('sideAsk').hidden=true;$('welcome').hidden=true;$('elo').hidden=true;$('summary').replaceChildren();$('analyze').textContent='Analyze position';say('');
   $('side').value=known||c.turn();setGameControls(false);
   restoreSaved();
-  if(!topDrawerOpen)setTopDrawer(false);
+  if(!topDrawerOpen||SMALL_SCREEN.matches)setTopDrawer(false,false);
   render();return true;
 }
 function openPGN(pgn,flip,known){
@@ -1052,12 +1124,12 @@ function openPGN(pgn,flip,known){
   stopLive();stopPlay();G={head,moves,fens,pgn,evals:[],rev:[],principles:[],book:bookPlies(moves)};ply=0;flipped=flip;
   clearTry();showTab('summary');$('opening').textContent=openingName(head,moves);
   reviewHome=activeMenuTab;document.body.classList.remove('awayReview');
-  $('review').hidden=false;$('welcome').hidden=true;$('elo').hidden=true;$('summary').replaceChildren();$('analyze').textContent='Analyze game';say('');
+  $('review').hidden=false;$('sideAsk').hidden=true;$('welcome').hidden=true;$('elo').hidden=true;$('summary').replaceChildren();$('analyze').textContent='Analyze game';say('');
   const name=$('user').value.trim().toLowerCase(),is=n=>!!name&&(n||'').toLowerCase()===name;
   $('side').value=known||(is(head.White)?'w':is(head.Black)?'b':'');
   if(!known&&$('side').value)flipped=$('side').value==='b';
   restoreSaved();
-  if(!topDrawerOpen)setTopDrawer(false);
+  if(!topDrawerOpen||SMALL_SCREEN.matches)setTopDrawer(false,false);
   repRender();
   render();return true;
 }
@@ -1240,9 +1312,10 @@ function judge(i){
   const isBest=uci===a.best||(b.over&&b.mate===0);
   if(isBest)loss=0;
   let label=isBest?'best':loss<2?'excellent':loss<5?'good':loss<10?'inaccuracy':loss<20?'mistake':'blunder';
-  const second=a.lines?.[1],recapture=i&&m.captured&&G.moves[i-1].captured&&G.moves[i-1].to===m.to;
+  /* both lines must come from the same search, and it must agree that the played move is best */
+  const [first,second]=a.lines?.[0]?.pv?.[0]===uci?a.lines:[],gap=a.gap??(second?winPct(first.cp*s)-winPct(second.cp*s):0),recapture=i&&m.captured&&G.moves[i-1].captured&&G.moves[i-1].to===m.to;
   if(loss<2&&now>=45&&sacrificeCounts(m,G.fens[i],before,b)&&isSacrifice(m,G.fens[i],G.fens[i+1],b))label='brilliant';
-  else if(isBest&&second&&before-winPct(second.cp*s)>=15&&now>=35&&!recapture)label='great';
+  else if(isBest&&gap>=15&&now>=35&&!recapture)label='great';
   if(i&&loss>=10&&G.rev[i-1]?.loss>=10&&now>=40)label='miss';
   if(i<G.book&&loss<5)label='book';
   const acc=Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*loss)-3.1669));
@@ -1856,10 +1929,22 @@ async function refineMultiPv(j,fen,depth,existingEv){
   return refined;
 }
 
+/* The first move worth looking at: your own first real mistake, or anyone's when no side is chosen. 0 if there is none. */
+function firstMistake(){
+  const side=$('side').value;
+  return G.rev.findIndex((v,i)=>['mistake','miss','blunder'].includes(v?.label)&&(!side||G.moves[i].color===side))+1;
+}
 /* Used after analysis and when reopening, so both always produce the same labels. */
 function rescore(game){
   game.rev=[];game.principles=[];
   for(let i=0;i+1<game.fens.length;i++){game.rev[i]=judge(i);game.principles[i]=brokenPrinciples(i)}
+}
+const uciOf=m=>m.from+m.to+(m.promotion||'');
+/* the played move was the engine's choice, outside the opening book, and not a plain recapture */
+function canBeGreat(game,i){
+  const m=game.moves[i],a=game.evals[i],b=game.evals[i+1],prev=game.moves[i-1];
+  if(i<game.book||!a||!b||a.over||a.lines?.length>1||uciOf(m)!==a.best)return false;
+  return winPct(b.cp*(m.color==='w'?1:-1))>=35&&!(m.captured&&prev?.captured&&prev.to===m.to);
 }
 /* Several engines can share one game, each taking the next unanalysed position. */
 const PHONE=matchMedia('(pointer:coarse)').matches;
@@ -1880,7 +1965,16 @@ async function shareWork(pool,items,task){
   let next=0;
   await Promise.all(pool.map(async e=>{while(next<items.length&&!e.dead){const item=items[next++];await task(e,item)}}));
 }
-$('analyze').onclick=async()=>{
+$('analyze').onclick=()=>{
+  if(!G||!G.moves.length||$('side').value||G.notMine)return runAnalysis();
+  $('sideAsk').hidden=false;$('sideAsk').querySelector('button').focus();
+};
+$('sideAsk').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.side){$('side').value=b.dataset.side;$('side').onchange()}else G.notMine=true;
+  $('sideAsk').hidden=true;runAnalysis();
+};
+async function runAnalysis(){
   stopLineJob();stopJob();stopLive();stopPlay();clearTry();const j=job={},game=G,depth=+$('depth').value;game.depth=depth;
   game.evals=[];game.rev=[];game.principles=[];$('summary').replaceChildren();$('elo').hidden=true;
   $('analyze').disabled=true;$('cancel').hidden=$('prog').hidden=false;$('prog').value=0;
@@ -1919,7 +2013,7 @@ $('analyze').onclick=async()=>{
     });
     if(j.dead){if(uiRaf)cancelAnimationFrame(uiRaf);return}
     if(uiRaf){cancelAnimationFrame(uiRaf);uiRaf=0;}
-    // Pass 2: a second line on major swings/errors only (capped), so "great" moves and alternatives are still found
+    // Pass 2: a second line on major swings/errors (capped), so alternatives are shown
     if(!game.moves.length)criticalIndices.push(0);
     if(criticalIndices.length){
       const lossOf=i=>game.rev[i]?.loss||0;
@@ -1934,6 +2028,22 @@ $('analyze').onclick=async()=>{
         say(`Refining key moves (${refined} of ${refineTargets.length})…`,true);
       });
     }
+    /* Pass 3: a move is "great" when every other move is clearly worse, which needs a second line even though the
+       evaluation did not swing. A shallow search finds the candidates cheaply; only those are checked deeper. */
+    const only=game.moves.map((_,i)=>i).filter(i=>canBeGreat(game,i));
+    if(only.length){
+      say('Looking for great moves…',true);
+      await Promise.all(pool.map(e=>send(e,['setoption name MultiPV value 2','isready'],l=>l==='readyok')));
+      const twoLines=async(e,i,d)=>(await evaluate(e,game.fens[i],d,null,{multi:2,cache:false})).lines||[];
+      await shareWork(pool,only,async(e,i)=>{
+        const s=game.moves[i].color==='w'?1:-1,gap=l=>l.length>1?winPct(l[0].cp*s)-winPct(l[1].cp*s):0;
+        if(gap(await twoLines(e,i,Math.min(depth,10)))<8||j.dead)return;
+        /* the difference we look for is large, so this depth is enough and keeps the analysis fast */
+        const lines=await twoLines(e,i,Math.min(depth,14));
+        /* only the gap is kept; the score stays, so accuracy does not change */
+        if(!j.dead&&lines[0]?.pv[0]===game.evals[i].best)game.evals[i]={...game.evals[i],gap:Math.round(gap(lines))};
+      });
+    }
     if(j.dead)return;
     /* Score from exactly the data that gets saved. */
     game.evals=game.evals.map(slim);
@@ -1944,12 +2054,16 @@ $('analyze').onclick=async()=>{
     stopJob();
     try{summary()}catch(sumErr){console.error(sumErr);try{eloSection()}catch{}}
     let savedOk=false;
-    try{savedOk=saveAnalysis(game,depth)}catch(saveErr){console.error(saveErr)}
-    say(savedOk?'Analysis complete and saved.':'Analysis complete, but it could not be saved in this browser.',true);
+    try{savedOk=await saveAnalysis(game,depth)}catch(saveErr){console.error(saveErr)}
+    if(G!==game||job)return;
     $('analyze').textContent='Re-analyze';
-    render();
+    /* go straight to the first mistake, unless you are already looking at another move */
+    const bad=ply||T?0:firstMistake();
+    if(bad)go(bad,true);else render();
+    say((savedOk?'Analysis complete and saved.':'Analysis complete, but it could not be saved: this browser has no room. Delete some saved games and try again.')
+      +(bad?` This is ${$('side').value?'your':'the'} first mistake.`:''),true);
   }catch(err){if(uiRaf)cancelAnimationFrame(uiRaf);if(!j.dead){stopJob();say(err.message,true)}}
-};
+}
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const r50=x=>Math.round(x/50)*50;
 try{
@@ -2009,8 +2123,9 @@ function eloEstimate(c){
   const w=poolAnchor>0?(calibrated?ANCHOR_CAL:ANCHOR_UNCAL):0;
   if(w)raw=(1-w)*raw+w*poolAnchor;
   raw=Math.max(100,Math.min(2900,raw));
-  const spread=Math.max(125,r50(calibrated?cal.spread:950/Math.sqrt(n)*(w?1-w:1)+(w?0:0)));
-  return {elo:r50(raw),low:r50(Math.max(100,raw-spread)),high:r50(Math.min(3000,raw+spread)),acc:A,cpl:C,n,blunders,mistakes,base,cal};
+  const spread=Math.max(125,r50(calibrated?cal.spread:Math.max(250,950/Math.sqrt(n))));
+  /* the untested formula alone is not shown: it needs a real rating or your own calibration behind it */
+  return {elo:r50(raw),shown:calibrated||w>0,low:r50(Math.max(100,raw-spread)),high:r50(Math.min(3000,raw+spread)),acc:A,cpl:C,n,blunders,mistakes,base,cal};
 }
 function eloSection(){
   const cards=[];
@@ -2020,7 +2135,10 @@ function eloSection(){
     const card=el('div',null,'ecard '+c);
     card.append(el('div',(c==='w'?'○ ':'● ')+player+(me?' (you)':''),'who'));
     if(e.elo==null){card.append(el('div','–','big'),el('div','Not enough moves to estimate (needs at least 10).','range'));cards.push(card);continue}
-    card.append(el('div','≈ '+e.elo,'big'),el('div',(e.cal.spread!=null?'Typical error range ':'Rough range ')+e.low+'–'+e.high,'range'));
+    const sure=e.cal.spread!=null;
+    if(!e.shown)card.append(el('div','–','big'),el('div','No estimate yet: this game has no player ratings to start from.','range'));
+    else if(sure)card.append(el('div','≈ '+e.elo,'big'),el('div','Typical error range '+e.low+'–'+e.high,'range'));
+    else card.append(el('div',e.low+'–'+e.high,'big'),el('div','Very rough range, not calibrated yet','range'));
     const dl=el('dl');
     const row=(k,v)=>dl.append(el('dt',k),el('dd',v));
     row('Accuracy',e.acc.toFixed(1)+'%');
@@ -2028,7 +2146,8 @@ function eloSection(){
     row('Blunders / mistakes',e.blunders+' / '+e.mistakes);
     row('Moves rated',e.n+'');
     card.append(dl);
-    if(real){
+    if(real&&!sure)card.append(el('div','Actual rating '+real,'vs'));
+    else if(real){
       const d=e.elo-real;
       const their=me?'your':'their',verb=me?'you played':'played';
       card.append(el('div','Actual rating '+real+' · '+(Math.abs(d)<=e.high-e.elo?verb+' about at '+their+' level':verb+' roughly '+r50(Math.abs(d))+(d>0?' above ':' below ')+their+' rating'),'vs'));
@@ -2039,7 +2158,7 @@ function eloSection(){
   const cal=calibration($('eloPool')?.value||'chesscom-rapid',G.depth,gameKey(G));
   $('eloCalib').textContent=cal.spread!=null
     ?`Calibrated on ${cal.n} of your saved games at this depth (offset ${cal.offset>=0?'+':''}${Math.round(cal.offset)}). The range is the typical error on those games, including ones used to fit it, so it is likely a little too narrow.`
-    :`Not calibrated yet: ${cal.n} of ${CALIB_MIN} games needed. Analyze games where you chose “I played”, at the same depth and rating scale. Until then the players’ ratings carry half the weight.`;
+    :`Not calibrated yet: ${cal.n} of ${CALIB_MIN} games needed. Analyze games where you chose “I played”, at the same depth and rating scale. Until then only a wide range is shown, and only when the players’ ratings are known.`;
   $('elo').hidden=false;
 }
 function keyMomentsBox(){
@@ -2160,7 +2279,7 @@ function summary(){
     const a=of(c),d=el('div',null,'stat'),acc=a.length?mean(a.map(x=>x.acc)):null;
     d.append(el('span',name+' accuracy','mut'),el('b',acc==null?'–':acc.toFixed(1)+'%'));
     const est=eloEstimate(c);
-    d.append(el('span',est.elo!=null?'Estimated Elo ≈ '+est.elo:'Too short to rate','mut'));
+    d.append(el('span',est.elo==null?'Too short to rate':!est.shown?'':est.cal.spread!=null?'Estimated Elo ≈ '+est.elo:'Elo very roughly '+est.low+'–'+est.high,'mut'));
     cards.append(d);
   }
   const t=el('table'),row=(cells,tag='td',cls)=>{const r=el('tr');cells.forEach((c,i)=>r.append(el(tag,c,i?null:cls)));t.append(r)};
@@ -2414,7 +2533,13 @@ function render(){
   }else{
     const coach=el('div',null,'coach-box');
     const body=el('div',null,'coach-body');
-    body.append(el('div',G.evals[ply]?'Evaluation: '+evalText(e):ply?G.moves[ply-1].san:`Virtual Coach is ready! Hit "Analyze game" to get move-by-move coaching.`));
+    const ready=!job&&!ply&&G.moves.length&&G.rev.length===G.moves.length,bad=ready?firstMistake():0;
+    if(ready){
+      const acts=el('div',null,'coach-actions'),act=(text,n)=>{const b=el('button',text);b.type='button';b.onclick=()=>{stopPlay();go(n)};acts.append(b)};
+      if(bad)act($('side').value?'Go to my first mistake':'Go to the first mistake',bad);
+      act('Start from move 1',1);
+      body.append(el('div',bad?'Your game is analysed. The best place to start is the first mistake.':$('side').value?'Your game is analysed, and you made no serious mistakes. Well played!':'The game is analysed, with no serious mistakes by either side.'),acts);
+    }else body.append(el('div',G.evals[ply]?'Evaluation: '+evalText(e):ply?G.moves[ply-1].san:`Virtual Coach is ready! Hit "Analyze game" to get move-by-move coaching.`));
     coach.append(body);
     info.push(coach);
   }
@@ -2438,7 +2563,7 @@ function render(){
 }
 const myError=i=>!!G.rev[i]&&G.moves[i].color===$('side').value&&['inaccuracy','mistake','miss','blunder'].includes(G.rev[i].label);
 $('side').onchange=()=>{
-  if(!G)return;stopPlay();stopLive();clearTry();if(!job)say('',true);if($('side').value)flipped=$('side').value==='b';
+  if(!G)return;$('sideAsk').hidden=true;stopPlay();stopLive();clearTry();if(!job)say('',true);if($('side').value)flipped=$('side').value==='b';
   repRender();
   if(!job&&G.rev.length===G.moves.length&&G.evals.length===G.fens.length){
     summary();
@@ -3091,7 +3216,13 @@ function renderBlunderDeck(){
   const allCards=readDeck();
   updateDeckBadge();
   if(!allCards.length){
-    pane.replaceChildren(el('div','No blunder flashcards yet. Analyze a game with your side selected to automatically extract your mistakes and blunders into this spaced-repetition deck.','empty'));
+    const all=readIndex(),noSide=all.length&&!all.some(x=>x.side),box=el('div',null,'empty');
+    box.append(el('p',!all.length?'Your mistakes become puzzles here. Review one of your games first, and the moves you got wrong will be waiting for you.'
+      :noSide?'Your saved games do not say which side you played. Open one and choose your side next to "I played", and your mistakes will appear here.'
+      :'No mistakes to practise yet. Review another game to add some.'));
+    const b=el('button',noSide?'Open my saved games':all.length?'Review another game':'Review my first game','primary');b.type='button';
+    b.onclick=()=>noSide?showSubTab('subGames'):$('goReview').click();
+    box.append(b);pane.replaceChildren(box);
     return;
   }
   const now=Date.now();
@@ -3246,7 +3377,8 @@ function renderBlunderDeck(){
     const revealBtn=el('button','Reveal answer');revealBtn.type='button';
     revealBtn.onclick=()=>{deckWrongState=null;deckSolved=true;deckHintSq=null;deckSel=null;renderBlunderDeck()};
     const openBtn=el('button','Open in game');openBtn.type='button';
-    openBtn.onclick=()=>{
+    openBtn.onclick=async()=>{
+      if(!loadSaved(card.gameKey))await freshGames();
       const d=loadSaved(card.gameKey);
       if(d&&openPGN(d.pgn,!!d.flip,d.side||'')){go(card.ply);$('review').scrollIntoView({behavior:still.matches?'auto':'smooth'})}
     };
@@ -4189,6 +4321,7 @@ const hideWelcome=()=>{$('welcome').hidden=true};
 $('tryExample').onclick=()=>{
   showMenu('load');
   if(openPGN(EXAMPLE_PGN,false,'')){
+    G.notMine=true;
     say('Example game: Paul Morphy, Paris 1858. Press "Analyze game" to see every move explained.',true);
     $('review').scrollIntoView({behavior:still.matches?'auto':'smooth'});
   }
@@ -4312,7 +4445,18 @@ window.addEventListener('beforeunload',()=>{stopScan();stopLineJob();stopJob();d
   const DEVICE_KEYS = ['chessMenu', 'chessDrawerOpen'];
   const synced = k => k.startsWith('chess') && !DEVICE_KEYS.includes(k);
   const rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
-  const localKeys = () => Object.keys(localStorage).filter(synced);
+  const localKeys = () => [...Object.keys(localStorage).filter(k => synced(k) && !isGameKey(k)), ...gameStore.keys()];
+  const localGet = k => isGameKey(k) ? gameStore.get(k) : localStorage.getItem(k);
+  /* write what came from the cloud, without marking it as changed here */
+  async function applyLocal(sets, dels) {
+    const games = sets.filter(([k]) => isGameKey(k)), gone = dels.filter(isGameKey);
+    if (games.length || gone.length) {
+      if (await gameStore.open().catch(() => null)) await gameStore.write(games, gone);
+      else { games.forEach(([k, v]) => rawSet.call(localStorage, k, v)); gone.forEach(k => rawRemove.call(localStorage, k)); }
+    }
+    for (const [k, v] of sets) if (!isGameKey(k)) rawSet.call(localStorage, k, v);
+    for (const k of dels) if (!isGameKey(k)) rawRemove.call(localStorage, k);
+  }
   function readMeta() {
     try { return { dirty: {}, keys: [], ...JSON.parse(localStorage.getItem(SYNC_META)) }; }
     catch { return { dirty: {}, keys: [] }; }
@@ -4333,6 +4477,7 @@ window.addEventListener('beforeunload',()=>{stopScan();stopLineJob();stopJob();d
     writeMeta(m);
     schedulePush();
   }
+  gameStore.changed = markDirty;
   Storage.prototype.setItem = function (key, value) {
     const changed = this === localStorage && synced(String(key)) && this.getItem(key) !== String(value);
     rawSet.call(this, key, value);
@@ -4354,44 +4499,47 @@ window.addEventListener('beforeunload',()=>{stopScan();stopLineJob();stopJob();d
       const { data: row, error } = await sb.from('user_progress')
         .select('data, updated_at').eq('user_id', user.id).maybeSingle();
       if (error) throw error;
+      /* another tab may have saved games; without IndexedDB they are all in localStorage anyway */
+      if (await gameStore.open().catch(() => null)) await gameStore.reload();
 
       let meta = readMeta();
+      const seen = { ...meta.dirty };
       if (meta.uid && meta.uid !== user.id) {
         /* a different account: never mix one person's progress into another's */
         if (Object.keys(meta.dirty).length && !confirm('This browser has unsynced progress from another account. Signing in here will remove it. Continue?')) {
           await sb.auth.signOut();
           return { changed: false, error: null };
         }
-        localKeys().forEach(k => { rawRemove.call(localStorage, k); });
+        await applyLocal([], localKeys());
         meta = { dirty: {}, keys: [] };
         changed = true;
       }
 
-      if (row && row.updated_at !== meta.stamp) {
-        const cloud = row.data || {};
-        for (const [k, v] of Object.entries(cloud)) {
-          if (!synced(k) || (meta.uid && meta.dirty[k]) || localStorage.getItem(k) === v) continue;
-          rawSet.call(localStorage, k, v);
-          changed = true;
-        }
+      const cloud = row?.data || {};
+      /* A deletion made here is always marked as a change. A key missing without that mark was lost
+         (for example cleared by the browser), so bring it back instead of deleting it everywhere. */
+      const lost = Object.keys(cloud).some(k => synced(k) && !meta.dirty[k] && localGet(k) === null);
+      if (row && (row.updated_at !== meta.stamp || lost)) {
+        const sets = Object.entries(cloud).filter(([k, v]) => synced(k) && !(meta.uid && meta.dirty[k]) && localGet(k) !== v);
         /* deleted on another device */
-        for (const k of meta.keys) {
-          if (k in cloud || meta.dirty[k] || localStorage.getItem(k) === null) continue;
-          rawRemove.call(localStorage, k);
-          changed = true;
-        }
+        const dels = meta.keys.filter(k => !(k in cloud) && !meta.dirty[k] && localGet(k) !== null);
+        await applyLocal(sets, dels);
+        if (sets.length || dels.length) changed = true;
         meta.keys = Object.keys(cloud).filter(synced);
         meta.stamp = row.updated_at;
         if (!meta.uid) for (const k of Object.keys(cloud)) delete meta.dirty[k];
       }
       meta.uid = user.id;
+      /* keep anything that changed here while the download was being stored */
+      const during = readMeta().dirty;
+      for (const k of Object.keys(during)) if (during[k] !== seen[k]) meta.dirty[k] = during[k];
       writeMeta(meta);
 
       const onlyHere = localKeys().some(k => !meta.keys.includes(k));
       if (!row || onlyHere || Object.keys(meta.dirty).length) {
         const sent = { ...meta.dirty };
         const payload = {};
-        localKeys().forEach(k => { payload[k] = localStorage.getItem(k); });
+        localKeys().forEach(k => { payload[k] = localGet(k); });
         const res = await sb.from('user_progress')
           .upsert({ user_id: user.id, data: payload, updated_at: new Date().toISOString() })
           .select('updated_at').single();
